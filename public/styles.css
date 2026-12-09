@@ -338,3 +338,6 @@ button.approve { background: var(--low); border-color: var(--low); border-radius
 .log .tool code { background: #eef2ff; color: #4338ca; font-weight: 600; }
 .wk { border-radius: 6px; }
 .badge { padding: 5px 12px; }
+button.send-gmail { border: 1.5px solid #f6c4bf; color: #b3261e; font-weight: 700; background: #fff; }
+button.send-gmail:hover:not(:disabled) { background: #fdecea; }
+#sendDialog .mail-body { background: #f8f9ff; border-radius: 12px; padding: 12px; margin: 4px 0; }

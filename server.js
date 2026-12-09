@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSampleInbox } from "./src/sample-emails.js";
 import { runLive, runMock } from "./src/agent.js";
-import { gmailStatus, setGmailCredentials, fetchGmail, disconnectGmail } from "./src/gmail.js";
+import { gmailStatus, setGmailCredentials, fetchGmail, disconnectGmail, sendViaGmail, SMTP_BLOCKED } from "./src/gmail.js";
 import { outlookConfigured, outlookStatus, startDeviceLogin, fetchInbox, disconnectOutlook } from "./src/outlook.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -113,7 +113,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/api/config") {
-      return json(res, 200, { live: hasKey, defaultModel: DEFAULT_MODEL, models: MODELS, outlook: outlookConfigured(), public: Boolean(APP_PASSWORD) });
+      return json(res, 200, { live: hasKey, defaultModel: DEFAULT_MODEL, models: MODELS, outlook: outlookConfigured(), public: Boolean(APP_PASSWORD), gmailSendMode: SMTP_BLOCKED ? "drafts" : "send" });
     }
 
     // ---- Gmail (read-only, IMAP + app password). Passwords never leave memory.
@@ -123,6 +123,14 @@ const server = http.createServer(async (req, res) => {
       if (body.user || body.pass) setGmailCredentials(sid, body.user, body.pass);
       try {
         return json(res, 200, { emails: await fetchGmail(sid, body.top || 20), account: gmailStatus(sid).account });
+      } catch (err) {
+        return json(res, 400, { error: err.message });
+      }
+    }
+    if (req.method === "POST" && url.pathname === "/api/gmail/send") {
+      const body = await readBody(req).catch(() => ({}));
+      try {
+        return json(res, 200, await sendViaGmail(sid, body));
       } catch (err) {
         return json(res, 400, { error: err.message });
       }

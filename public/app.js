@@ -61,7 +61,6 @@ async function init() {
   inboxEl.addEventListener("dragover", (ev) => { ev.preventDefault(); inboxEl.classList.add("dragging"); });
   inboxEl.addEventListener("dragleave", (ev) => { if (!inboxEl.contains(ev.relatedTarget)) inboxEl.classList.remove("dragging"); });
   inboxEl.addEventListener("drop", (ev) => { ev.preventDefault(); inboxEl.classList.remove("dragging"); addFiles(ev.dataTransfer.files); });
-  if (!config.outlook) $("#outlookBtn").classList.add("hidden"); // only shown when MS_CLIENT_ID is set
   refreshOutlookButton();
   refreshGmailButton();
   $("#approveAllBtn").addEventListener("click", () => {
@@ -496,7 +495,9 @@ function renderReplies() {
   if (!el.querySelector(".draft")) el.innerHTML = "";
   for (const d of state.drafts) {
     if (shown.has(d.id)) {
-      el.querySelector(`.draft[data-id="${d.id}"]`).classList.toggle("sent", d.sent);
+      const c = el.querySelector(`.draft[data-id="${d.id}"]`);
+      c.classList.toggle("sent", d.sent);
+      updateSendButton(c.querySelector("[data-send]"), d);
       continue;
     }
     const card = document.createElement("div");
@@ -505,6 +506,7 @@ function renderReplies() {
     card.innerHTML = `<div class="to">To <b>${esc(d.to)}</b> · ${esc(d.subject)}</div>
       <textarea aria-label="Reply text">${esc(d.body)}</textarea>
       <div class="row">
+        <button type="button" class="small send-gmail" data-send></button>
         <button type="button" class="small primary" data-copy>${icon("copy", 13)} Copy</button>
         <a class="btn-link" data-mailto>${icon("mail", 13)} Open in email app</a>
         <button type="button" class="small ghost" data-sent>Mark as sent</button>
@@ -517,9 +519,56 @@ function renderReplies() {
     ta.addEventListener("input", () => { d.body = ta.value; setMailto(); });
     card.querySelector("[data-copy]").addEventListener("click", async () => { await navigator.clipboard.writeText(ta.value); toast("Reply copied to clipboard"); });
     card.querySelector("[data-sent]").addEventListener("click", () => { d.sent = !d.sent; renderAll(); });
+    updateSendButton(card.querySelector("[data-send]"), d);
+    card.querySelector("[data-send]").addEventListener("click", () => confirmSend(d));
     card.querySelector("[data-src]").addEventListener("click", () => { highlightEmail(d.email_id); openEmail(d.email_id); });
     el.appendChild(card);
   }
+}
+
+const sendLabel = () => (state.config.gmailSendMode === "drafts" ? "Save to Gmail Drafts" : "Send via Gmail");
+
+function updateSendButton(btn, d) {
+  const ok = Boolean(state.sources.gmail) && !d.sent;
+  btn.innerHTML = `${gmailMark(14)} ${d.sent ? (d.sentMode === "draft" ? "Saved to Drafts" : "Sent") : sendLabel()}`;
+  btn.disabled = !ok;
+  btn.title = state.sources.gmail ? "" : "Connect Gmail to send from your account";
+}
+
+function confirmSend(d) {
+  const drafts = state.config.gmailSendMode === "drafts";
+  const from = state.sources.gmail?.account?.email || "your Gmail";
+  const view = $("#sendView");
+  view.innerHTML = `<h3>${drafts ? "Save this reply to your Gmail Drafts?" : "Send this reply from your Gmail?"}</h3>
+    <div class="mail-head">From: <b>${esc(from)}</b><br/>To: <b>${esc(d.to)}</b><br/>Subject: <b>${esc(d.subject)}</b></div>
+    <div class="mail-body">${esc(d.body)}</div>
+    ${drafts ? `<p class="muted">The online version can't send email directly, so this puts the reply in your Gmail <b>Drafts</b>. Open Gmail and click Send.</p>` : `<p class="muted">This sends a real email right away. Check the text first.</p>`}
+    <p id="sendErr" class="err hidden"></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" data-cancel>Cancel</button>
+      <button type="button" class="approve" data-go>${gmailMark(14)} ${drafts ? "Save to Drafts" : "Send now"}</button>
+    </div>`;
+  view.querySelector("[data-cancel]").onclick = () => $("#sendDialog").close();
+  const go = view.querySelector("[data-go]");
+  go.onclick = async () => {
+    go.disabled = true;
+    go.textContent = drafts ? "Saving…" : "Sending…";
+    const res = await fetch("/api/gmail/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ to: d.to, subject: d.subject, body: d.body }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      $("#sendErr").textContent = data.error || "Something went wrong.";
+      $("#sendErr").classList.remove("hidden");
+      go.disabled = false;
+      go.innerHTML = `${gmailMark(14)} Try again`;
+      return;
+    }
+    d.sent = true;
+    d.sentMode = data.mode;
+    $("#sendDialog").close();
+    renderAll();
+    toast(data.mode === "draft" ? "Saved to your Gmail Drafts. Open Gmail to send it." : `Sent to ${d.to}`);
+  };
+  $("#sendDialog").showModal();
 }
 
 function renderBriefing() {
@@ -673,11 +722,9 @@ async function outlookClick() {
   const view = $("#outlookView");
   $("#outlookDialog").showModal();
   if (!st?.configured) {
-    view.innerHTML = `<h3>Connect Outlook</h3>
-      <p class="muted">Outlook isn't set up yet. The app needs the <b>Application (client) ID</b> of a free Microsoft app registration.</p>
-      <ol class="steps"><li>Follow <b>“Connect your Outlook inbox”</b> in the README to register the app.</li>
-      <li>Stop the app (Ctrl+C), run <code>$env:MS_CLIENT_ID="your-client-id"</code> in PowerShell, then <code>npm.cmd start</code> again.</li></ol>
-      <p class="muted">Meanwhile you can use <b>.eml files</b> to add real emails without signing in.</p>
+    view.innerHTML = `<h3>${outlookMark(20)} Outlook support is built in</h3>
+      <p class="muted">The Outlook connector (Microsoft Graph, read-only) is part of the app. This deployment just hasn't been given a Microsoft sign-in ID yet. Once an admin adds one, you sign in with a short code and your latest 20 emails load next to Gmail.</p>
+      <p class="muted">Setup: register a free app in Microsoft Entra and set <code>MS_CLIENT_ID</code> (see the README). Meanwhile, use Gmail or <b>.eml files</b>.</p>
       <div class="dialog-actions"><button class="ghost" data-close>Close</button></div>`;
     view.querySelector("[data-close]").onclick = () => $("#outlookDialog").close();
     return;

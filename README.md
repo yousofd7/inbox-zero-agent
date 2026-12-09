@@ -79,6 +79,8 @@ $env:GMAIL_APP_PASSWORD="abcd efgh ijkl mnop"
 
 To remove access later, delete the app password on the same Google page.
 
+**Sending a drafted reply:** with Gmail connected, each draft in the **Replies** tab has a **Send via Gmail** button. It always asks you to confirm first, showing From, To, Subject and the text. Nothing is ever sent automatically. When the app runs on your computer, it sends through Gmail directly. The online version on Render's free plan can't send email, because Render blocks email-sending ports. So the button there is **Save to Gmail Drafts**: the reply lands in your Gmail Drafts, and you click Send in Gmail.
+
 ### Option C: connect your Outlook inbox (about 15 minutes, one time)
 
 The app signs in to Microsoft with a short code and loads your latest 20 inbox emails through Microsoft Graph. It only asks for **Mail.Read** (read your mail) and **User.Read** (your name and address).

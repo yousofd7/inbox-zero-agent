@@ -4,6 +4,7 @@
 // kept in memory only: never written to disk, logged or sent to the browser.
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
+import nodemailer from "nodemailer";
 
 const HOST = process.env.GMAIL_IMAP_HOST || "imap.gmail.com";
 const PORT = Number(process.env.GMAIL_IMAP_PORT || 993);
@@ -131,4 +132,65 @@ export async function fetchGmail(sid, top = 20) {
   }
   emails.sort((a, b) => b.date.localeCompare(a.date));
   return emails.map((e, i) => ({ id: `g${String(i + 1).padStart(2, "0")}`, ...e }));
+}
+
+// ---------------------------------------------------------------- sending
+// Only ever called after the user confirms a specific draft in the UI.
+// Locally this sends through Gmail SMTP (port 465). Render's free plan blocks
+// SMTP ports, so there it saves the reply to Gmail Drafts over IMAP (993)
+// instead, and the user clicks Send in Gmail.
+
+const SMTP_HOST = process.env.GMAIL_SMTP_HOST || "smtp.gmail.com";
+const SMTP_PORT = Number(process.env.GMAIL_SMTP_PORT || 465);
+export const SMTP_BLOCKED = Boolean(process.env.RENDER) || process.env.GMAIL_SEND_MODE === "drafts";
+const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const sentCount = new Map(); // sid -> number of sends (simple abuse cap)
+
+function checkMessage(creds, { to, subject, body }) {
+  if (!creds.user || !creds.pass || !creds.connected) throw new Error("Connect Gmail first.");
+  if (!EMAIL_RE.test(String(to || "").trim())) throw new Error("The recipient address doesn't look valid.");
+  if (!String(body || "").trim()) throw new Error("The reply is empty.");
+}
+
+export async function sendViaGmail(sid, msg) {
+  const creds = get(sid);
+  checkMessage(creds, msg);
+  const n = sentCount.get(sid) || 0;
+  if (n >= 20) throw new Error("Send limit reached for this session (20).");
+  const mail = { from: creds.user, to: msg.to.trim(), subject: String(msg.subject || "").slice(0, 300), text: String(msg.body).slice(0, 20000) };
+
+  if (SMTP_BLOCKED) {
+    // Build the message and drop it into the Gmail Drafts folder.
+    const built = await nodemailer.createTransport({ streamTransport: true, buffer: true }).sendMail(mail);
+    const client = new ImapFlow({ host: HOST, port: PORT, secure: SECURE, auth: { user: creds.user, pass: creds.pass }, logger: false });
+    try {
+      await client.connect();
+      const boxes = await client.list();
+      const drafts = boxes.find((b) => b.specialUse === "\\Drafts")?.path || "[Gmail]/Drafts";
+      await client.append(drafts, built.message, ["\\Draft"]);
+      await client.logout();
+    } catch (err) {
+      try { client.close(); } catch {}
+      throw new Error(friendly(err));
+    }
+    sentCount.set(sid, n + 1);
+    return { mode: "draft" };
+  }
+
+  const transport = nodemailer.createTransport({
+    host: SMTP_HOST, port: SMTP_PORT, secure: SMTP_PORT === 465,
+    auth: { user: creds.user, pass: creds.pass },
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
+    logger: false,
+  });
+  try {
+    await transport.sendMail(mail);
+  } catch (err) {
+    if (/ETIMEDOUT|ECONNREFUSED|ENETUNREACH|Greeting never received|Connection timeout/i.test(String(err?.message) + String(err?.code))) {
+      throw new Error("Couldn't reach Gmail's sending server from here (the network may block it). Use 'Open in email app' instead.");
+    }
+    throw new Error(friendly(err));
+  }
+  sentCount.set(sid, n + 1);
+  return { mode: "sent" };
 }
