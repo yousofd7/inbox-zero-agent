@@ -422,3 +422,18 @@ body.simple .group h3 { font-size: 15px; }
   .draft .row { gap: 8px; }
   .draft .note { margin-left: 0; }
 }
+
+/* ---- Waitlist, footer, storage notice ---- */
+@media (min-width:1201px){ body{overflow-y:auto} .layout{flex:0 0 auto;height:calc(100vh - var(--topH,76px))} }
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.waitlist{margin:8px 14px 0;padding:20px 22px;border-radius:16px;background:linear-gradient(120deg,var(--accent),#7b5be0);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;justify-content:space-between}
+.waitlist h2{margin:0 0 4px;font-size:20px}.waitlist p{margin:0;opacity:.92}
+.waitlist form{display:flex;gap:8px;flex-wrap:wrap}
+.waitlist input{font:inherit;padding:10px 12px;border-radius:8px;border:0;min-width:240px;max-width:100%}
+.waitlist button.primary{background:#1c1c28;border-color:#1c1c28;min-height:42px}
+.waitlist-msg{flex-basis:100%;font-weight:600;min-height:0}.waitlist-msg:empty{display:none}
+.site-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px 18px 22px;font-size:14px;color:var(--muted,#666)}
+.site-foot nav{display:flex;gap:16px}.site-foot a{color:inherit}
+.storage-note{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;background:#1c1c28;color:#fff;padding:12px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;font-size:14px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.storage-note[hidden]{display:none}.storage-note a{color:#c9c9ff}
+@media (max-width:520px){ .waitlist input{min-width:0;flex:1 1 100%} .waitlist form{width:100%} .waitlist button.primary{flex:1 1 100%} }

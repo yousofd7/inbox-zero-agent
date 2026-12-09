@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · Inbox Zero Agent</title><link rel="stylesheet" href="/legal.css"></head>
+<body>
+<a class="back" href="/">&larr; Back to the app</a>
+<h1>Privacy Policy</h1>
+<p class="draft"><strong>Prototype draft.</strong> Inbox Zero Agent is a hackathon prototype. This page describes how the prototype actually behaves. It is not legal advice and will be reviewed before any public launch. Last updated 9 December 2026.</p>
+
+<h2>What we read</h2>
+<p>If you connect Gmail, the app reads recent messages from your inbox in <strong>read-only</strong> mode. It does not delete, move or mark emails as read. You can also use the built-in sample emails or upload .eml files instead.</p>
+
+<h2>Your Gmail app password</h2>
+<p>Your Gmail address and app password are kept <strong>in server memory only</strong> for your browser session. They are never written to disk, never logged and never shown back to you. They are forgotten when you click Disconnect or when the server restarts. You can revoke the app password at any time in your Google account.</p>
+
+<h2>How emails are processed</h2>
+<p>To find tasks, deadlines and replies, email text is sent to the <strong>Anthropic API</strong> (Claude) for processing. In demo mode with no API key, nothing leaves the server. We do not use your emails to train models.</p>
+
+<h2>What we store</h2>
+<p>Nothing. The app has no database. Tasks, calendar events and drafted replies live in your browser tab until you close it. Your browser's local storage keeps only display preferences (large text, simple mode). A session cookie keeps you logged in and links you to your own session.</p>
+
+<h2>Sending email</h2>
+<p>The app <strong>never sends email automatically</strong>. A drafted reply is only sent, or saved to your Gmail Drafts, after you review it and press confirm.</p>
+
+<h2>Your rights</h2>
+<p>Under UK GDPR you can ask what data we hold about you and ask us to delete it. Because the prototype stores nothing, disconnecting or closing the tab removes your data.</p>
+
+<h2>Contact</h2>
+<p>Questions: open an issue at <a href="https://github.com/yousofd7/inbox-zero-agent">github.com/yousofd7/inbox-zero-agent</a>.</p>
+<p><a href="/terms.html">Terms of use</a></p>
+</body></html>

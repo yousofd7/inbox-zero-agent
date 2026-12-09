@@ -48,9 +48,10 @@ const LOGIN_PAGE = (error) => `<!DOCTYPE html><html lang="en"><head><meta charse
 form{background:#fff;padding:32px;border-radius:20px;box-shadow:0 10px 40px rgba(30,27,75,.12);width:min(360px,90vw);display:flex;flex-direction:column;gap:14px}
 h1{margin:0;font-size:22px}p{margin:0;color:#64748b;font-size:14px}input{font:inherit;padding:11px 12px;border:1.5px solid #e2e8f0;border-radius:12px}
 button{font:inherit;font-weight:700;padding:11px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,#6366f1,#7c3aed);cursor:pointer}.err{color:#e11d48;font-weight:600}</style></head>
-<body><form method="post" action="/login"><h1>Inbox Zero Agent</h1><p>Enter the access password to try the demo.</p>${error ? '<p class="err">Wrong password, try again.</p>' : ""}
+<body><form method="post" action="/login"><h1>Inbox Zero Agent</h1><p>Enter the access password to try the demo.</p><p style="font-size:13px"><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a></p>${error ? '<p class="err">Wrong password, try again.</p>' : ""}
 <input type="password" name="password" placeholder="Access password" autofocus required autocomplete="current-password"><button>Enter</button></form></body></html>`;
 
+const LEGAL_PAGES = new Set(["/privacy.html", "/terms.html", "/legal.css"]);
 const loginAttempts = new Map(); // ip -> { n, until }
 const runningSessions = new Set(); // one agent run at a time per visitor
 
@@ -105,7 +106,7 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(401, { "content-type": "text/html; charset=utf-8" });
         return res.end(LOGIN_PAGE(true));
       }
-      if (!safeEqual(cookies.auth || "", AUTH_TOKEN)) {
+      if (!safeEqual(cookies.auth || "", AUTH_TOKEN) && !LEGAL_PAGES.has(url.pathname)) {
         if (url.pathname.startsWith("/api/")) return json(res, 401, { error: "Please log in again (refresh the page)." });
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
         return res.end(LOGIN_PAGE(false));
