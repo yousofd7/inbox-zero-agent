@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inbox Zero Agent</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%235b5bd6'/><path d='M22 52h18l6 10h8l6-10h18M30 30h40l10 22v16a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V52z' fill='none' stroke='white' stroke-width='7' stroke-linejoin='round'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo"></span>
+      <div>
+        <h1>Inbox Zero Agent</h1>
+        <p class="tagline">Reads your email. Builds your to-do list and calendar.</p>
+      </div>
+    </div>
+    <div class="controls">
+      <span id="modeBadge" class="badge">…</span>
+      <label class="select-wrap" id="modelWrap" title="Claude model">
+        <select id="modelSelect"></select>
+      </label>
+      <label class="toggle" id="mockToggleWrap" title="Use the scripted agent even if an API key is set">
+        <input type="checkbox" id="forceMock" /> Mock
+      </label>
+      <button id="processBtn" class="primary">Process inbox</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Inbox -->
+    <section class="panel inbox">
+      <div class="panel-head">
+        <h2>Inbox <span id="inboxCount" class="count"></span></h2>
+        <div class="head-actions">
+          <button id="selectAllBtn" class="ghost small">Select all</button>
+          <button id="addEmailBtn" class="ghost small">+ Paste email</button>
+        </div>
+      </div>
+      <div class="source-bar">
+        <button id="gmailBtn" class="small brand-gmail">Connect Gmail</button>
+        <button id="outlookBtn" class="small brand-outlook">Connect Outlook</button>
+        <button id="uploadBtn" class="small ghost" title="Upload emails saved as .eml (or .txt) files">.eml files</button>
+        <button id="sampleBtn" class="small ghost" title="Load the demo inbox">Sample</button>
+        <input type="file" id="fileInput" accept=".eml,.txt,message/rfc822,text/plain" multiple hidden />
+      </div>
+      <div id="sourceInfo" class="source-info hidden"></div>
+      <ul id="emailList" class="email-list"></ul>
+      <div id="dropHint" class="drop-hint">Drop .eml files here</div>
+    </section>
+
+    <!-- Agent activity -->
+    <section class="panel activity">
+      <div class="panel-head">
+        <h2>Agent activity</h2>
+        <span id="statusText" class="status">Idle</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statTasks">0</b><span>tasks</span></div>
+        <div class="stat"><b id="statEvents">0</b><span>events</span></div>
+        <div class="stat"><b id="statDrafts">0</b><span>replies</span></div>
+        <div class="stat"><b id="statFlags">0</b><span>flags</span></div>
+        <div class="stat"><b id="statTools">0</b><span>tool calls</span></div>
+        <div class="stat"><b id="statTime">–</b><span>seconds</span></div>
+      </div>
+      <ol id="log" class="log">
+        <li class="log-empty">Select emails and press <b>Process inbox</b>. You'll see each step the agent takes: reading, checking your calendar, creating tasks and flagging anything fishy.</li>
+      </ol>
+    </section>
+
+    <!-- Results -->
+    <section class="panel results">
+      <div class="tabs">
+        <button class="tab active" data-tab="board">To-do</button>
+        <button class="tab" data-tab="calendar">Calendar</button>
+        <button class="tab" data-tab="replies">Replies <span id="repliesCount" class="tab-count"></span></button>
+        <button class="tab" data-tab="briefing">Briefing</button>
+      </div>
+      <div class="export-bar">
+        <button id="approveAllBtn" class="small approve" disabled>Approve all</button>
+        <button id="icsAllBtn" class="small" disabled>.ics</button>
+        <button id="copyMdBtn" class="ghost small" disabled title="Copy approved tasks as a Markdown checklist">Copy list</button>
+        <label class="toggle small-text" title="Add task deadlines to the .ics file"><input type="checkbox" id="icsIncludeTasks" checked /> deadlines</label>
+      </div>
+      <div id="tab-board" class="tab-body"></div>
+      <div id="tab-calendar" class="tab-body hidden"></div>
+      <div id="tab-replies" class="tab-body hidden"></div>
+      <div id="tab-briefing" class="tab-body hidden"></div>
+    </section>
+  </main>
+
+  <!-- Email viewer / composer -->
+  <dialog id="emailDialog">
+    <form method="dialog" class="dialog-body">
+      <div id="dialogView"></div>
+      <div class="dialog-actions"><button class="ghost">Close</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="pasteDialog">
+    <form id="pasteForm" class="dialog-body">
+      <h3>Paste an email</h3>
+      <label>From <input name="from" placeholder="Jane Doe &lt;jane@example.com&gt;" required /></label>
+      <label>Subject <input name="subject" required /></label>
+      <label>Body <textarea name="body" rows="10" required placeholder="Paste the email text here…"></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="pasteCancel">Cancel</button>
+        <button type="submit" class="primary">Add to inbox</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="gmailDialog">
+    <form id="gmailForm" class="dialog-body" autocomplete="off">
+      <h3>Connect Gmail (read-only)</h3>
+      <p class="muted">Use a Google <b>app password</b>, not your normal password. See the README for how to make one (2 minutes).</p>
+      <label>Gmail address <input name="user" type="email" placeholder="you@gmail.com" required autocomplete="off" /></label>
+      <label>App password <input name="pass" type="password" placeholder="16 letters, e.g. abcd efgh ijkl mnop" required autocomplete="new-password" /></label>
+      <p class="muted">Kept in the app's memory only. Never saved to disk, and forgotten when you disconnect or restart.</p>
+      <p id="gmailErr" class="err hidden"></p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="gmailCancel">Cancel</button>
+        <button type="submit" class="primary" id="gmailSubmit">Connect & load 20 emails</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="outlookDialog">
+    <div class="dialog-body" id="outlookView"></div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Render Blueprint: one free Node web service.
+# Secrets (ANTHROPIC_API_KEY, APP_PASSWORD) are entered in the Render dashboard,
+# never committed to this repo.
+services:
+  - type: web
+    name: inbox-zero-agent
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TZ
+        value: Europe/London
+      - key: CLAUDE_MODEL
+        value: claude-sonnet-5-5
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
