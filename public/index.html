@@ -102,7 +102,8 @@
     <form id="waitlistForm">
       <label for="waitlistEmail" class="sr-only">Email address</label>
       <input id="waitlistEmail" type="email" required placeholder="you@example.com" autocomplete="email" />
-      <button type="submit" class="btn primary">Join the waitlist</button>
+      <button type="submit" class="btn primary" id="waitlistBtn">Join the waitlist</button>
+      <label class="waitlist-consent"><input type="checkbox" id="waitlistConsent" required /> Email me about the launch. I can unsubscribe any time. <a href="/privacy.html#waitlist">Privacy</a></label>
     </form>
     <p id="waitlistMsg" class="waitlist-msg" role="status"></p>
   </section>
@@ -117,7 +118,16 @@
   <script>
     (function () {
       var f = document.getElementById("waitlistForm"), m = document.getElementById("waitlistMsg");
-      f.addEventListener("submit", function (e) { e.preventDefault(); m.textContent = "Thanks, you're on the list! (Demo: this prototype doesn't store your email yet.)"; f.reset(); });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var b = document.getElementById("waitlistBtn");
+        b.disabled = true;
+        fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: document.getElementById("waitlistEmail").value, consent: document.getElementById("waitlistConsent").checked }) })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) { m.textContent = x.ok ? "Thanks, you're on the list! We'll email you when it launches." : (x.d.error || "Something went wrong."); if (x.ok) f.reset(); })
+          .catch(function () { m.textContent = "Couldn't reach the server. Please try again."; })
+          .finally(function () { b.disabled = false; });
+      });
       var n = document.getElementById("storageNote");
       try { if (!localStorage.getItem("storageNoticeOk")) n.hidden = false; } catch (e) {}
       document.getElementById("storageOk").addEventListener("click", function () { n.hidden = true; try { localStorage.setItem("storageNoticeOk", "1"); } catch (e) {} });
@@ -151,7 +161,12 @@
 
   <dialog id="gmailDialog">
     <form id="gmailForm" class="dialog-body" autocomplete="off">
-      <h3>Connect Gmail (read-only)</h3>
+      <h3>Connect Gmail</h3>
+      <div id="googleSignIn" class="google-signin hidden">
+        <button type="button" class="google-btn" id="googleBtn">Sign in with Google</button>
+        <p class="muted">Recommended. Google asks you to allow reading your inbox and sending replies you confirm. No password is shared with us.</p>
+        <div class="or"><span>or use an app password</span></div>
+      </div>
       <p class="muted">Use a Google <b>app password</b>, not your normal password. See the README for how to make one (2 minutes).</p>
       <label>Gmail address <input name="user" type="email" placeholder="you@gmail.com" required autocomplete="off" /></label>
       <label>App password <input name="pass" type="password" placeholder="16 letters, e.g. abcd efgh ijkl mnop" required autocomplete="new-password" /></label>

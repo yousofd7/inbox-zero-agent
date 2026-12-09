@@ -9,7 +9,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSampleInbox } from "./src/sample-emails.js";
 import { runLive, runMock } from "./src/agent.js";
-import { gmailStatus, setGmailCredentials, fetchGmail, disconnectGmail, sendViaGmail, SMTP_BLOCKED } from "./src/gmail.js";
+import { gmailStatus, setGmailCredentials, fetchGmail, disconnectGmail, sendViaGmail, SMTP_BLOCKED, googleConfigured, googleAuthUrl, finishGoogleSignIn } from "./src/gmail.js";
+import { joinWaitlist } from "./src/waitlist.js";
 import { outlookConfigured, outlookStatus, startDeviceLogin, fetchInbox, disconnectOutlook } from "./src/outlook.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -56,6 +57,15 @@ const loginAttempts = new Map(); // ip -> { n, until }
 const runningSessions = new Set(); // one agent run at a time per visitor
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+
+// Where Google sends the user back after sign-in. Must match the redirect URI
+// registered in Google Cloud exactly.
+function redirectUri(req) {
+  if (process.env.GOOGLE_REDIRECT_URI) return process.env.GOOGLE_REDIRECT_URI;
+  if (process.env.RENDER_EXTERNAL_URL) return `${process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "")}/api/google/callback`;
+  const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0];
+  return `${proto}://${req.headers.host}/api/google/callback`;
+}
 
 function json(res, status, body) {
   res.writeHead(status, { "content-type": "application/json" });
@@ -114,7 +124,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && url.pathname === "/api/config") {
-      return json(res, 200, { live: hasKey, defaultModel: DEFAULT_MODEL, models: MODELS, outlook: outlookConfigured(), public: Boolean(APP_PASSWORD), gmailSendMode: SMTP_BLOCKED ? "drafts" : "send" });
+      return json(res, 200, { live: hasKey, defaultModel: DEFAULT_MODEL, models: MODELS, outlook: outlookConfigured(), public: Boolean(APP_PASSWORD), gmailSendMode: SMTP_BLOCKED ? "drafts" : "send", googleSignIn: googleConfigured() });
     }
 
     // ---- Gmail (read-only, IMAP + app password). Passwords never leave memory.
@@ -123,7 +133,9 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req).catch(() => ({}));
       if (body.user || body.pass) setGmailCredentials(sid, body.user, body.pass);
       try {
-        return json(res, 200, { emails: await fetchGmail(sid, body.top || 20), account: gmailStatus(sid).account });
+        const emails = await fetchGmail(sid, body.top || 20);
+        const st = gmailStatus(sid);
+        return json(res, 200, { emails, account: st.account, via: st.via, sendMode: st.sendMode });
       } catch (err) {
         return json(res, 400, { error: err.message });
       }
@@ -136,6 +148,34 @@ const server = http.createServer(async (req, res) => {
         return json(res, 400, { error: err.message });
       }
     }
+    // ---- Sign in with Google (optional; needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+    if (req.method === "GET" && url.pathname === "/api/google/start") {
+      if (!googleConfigured()) return json(res, 404, { error: "Sign in with Google isn't set up on this server." });
+      res.writeHead(302, { location: googleAuthUrl(sid, redirectUri(req)) });
+      return res.end();
+    }
+    if (req.method === "GET" && url.pathname === "/api/google/callback") {
+      let to = "/?gmail=google";
+      try {
+        if (url.searchParams.get("error")) throw new Error(url.searchParams.get("error") === "access_denied" ? "Google sign-in was cancelled." : "Google sign-in failed. Please try again.");
+        await finishGoogleSignIn(sid, { code: url.searchParams.get("code") || "", state: url.searchParams.get("state") || "", redirectUri: redirectUri(req) });
+      } catch (err) {
+        to = `/?gmail=error&msg=${encodeURIComponent(err.message.slice(0, 160))}`;
+      }
+      res.writeHead(302, { location: to });
+      return res.end();
+    }
+
+    // ---- Waitlist
+    if (req.method === "POST" && url.pathname === "/api/waitlist") {
+      const body = await readBody(req).catch(() => ({}));
+      try {
+        return json(res, 200, await joinWaitlist(sid, body));
+      } catch (err) {
+        return json(res, 400, { error: err.message });
+      }
+    }
+
     if (req.method === "POST" && url.pathname === "/api/gmail/disconnect") {
       disconnectGmail(sid);
       return json(res, 200, gmailStatus(sid));

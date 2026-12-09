@@ -46,3 +46,7 @@ export function gmailMark(size = 16) {
 export function outlookMark(size = 16) {
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3" fill="#0F6CBD"/><ellipse cx="12" cy="12" rx="4.2" ry="5" fill="none" stroke="#fff" stroke-width="2.4"/></svg>`;
 }
+
+export function waMark(size = 16) {
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5z" fill="#25D366"/><path d="M8.6 7.4c.3-.3.7-.3 1 0l1 1.6c.2.3.1.7-.1 1l-.5.5c.6 1.3 1.6 2.3 2.9 2.9l.5-.5c.3-.3.7-.3 1-.1l1.6 1c.3.2.3.7 0 1l-.7.8c-.6.6-1.6.7-2.4.3a9 9 0 0 1-4.6-4.6c-.4-.8-.3-1.8.3-2.4z" fill="#fff"/></svg>`;
+}

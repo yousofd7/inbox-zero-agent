@@ -1,7 +1,7 @@
 // Front end for the Inbox Zero Agent. Plain JS, no build step.
 import { buildICS, downloadFile } from "/ics.js";
 import { parseEml } from "/eml.js";
-import { icon, gmailMark, outlookMark } from "/icons.js";
+import { icon, gmailMark, outlookMark, waMark } from "/icons.js";
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -55,6 +55,17 @@ async function init() {
   $("#gmailBtn").addEventListener("click", gmailClick);
   $("#gmailCancel").addEventListener("click", () => $("#gmailDialog").close());
   $("#gmailForm").addEventListener("submit", gmailSubmit);
+  if (config.googleSignIn) {
+    $("#googleSignIn").classList.remove("hidden");
+    $("#googleBtn").innerHTML = `${gmailMark(16)} Sign in with Google`;
+    $("#googleBtn").addEventListener("click", () => { location.href = "/api/google/start"; });
+  }
+  const back = new URLSearchParams(location.search);
+  if (back.get("gmail")) {
+    history.replaceState(null, "", location.pathname);
+    if (back.get("gmail") === "google") connectGmail({});
+    else openGmailForm(back.get("msg") || "Google sign-in failed. Please try again.");
+  }
   $("#sampleBtn").addEventListener("click", loadSample);
   $("#uploadBtn").addEventListener("click", () => $("#fileInput").click());
   $("#fileInput").addEventListener("change", (ev) => { addFiles(ev.target.files); ev.target.value = ""; });
@@ -535,7 +546,8 @@ function renderReplies() {
   }
 }
 
-const sendLabel = () => (state.config.gmailSendMode === "drafts" ? "Save to Gmail Drafts" : "Send via Gmail");
+const gmailSendMode = () => state.sources.gmail?.sendMode || state.config.gmailSendMode;
+const sendLabel = () => (gmailSendMode() === "drafts" ? "Save to Gmail Drafts" : "Send via Gmail");
 
 function updateSendButton(btn, d) {
   const ok = Boolean(state.sources.gmail) && !d.sent;
@@ -545,7 +557,7 @@ function updateSendButton(btn, d) {
 }
 
 function confirmSend(d) {
-  const drafts = state.config.gmailSendMode === "drafts";
+  const drafts = gmailSendMode() === "drafts";
   const from = state.sources.gmail?.account?.email || "your Gmail";
   const view = $("#sendView");
   view.innerHTML = `<h3>${drafts ? "Save this reply to your Gmail Drafts?" : "Send this reply from your Gmail?"}</h3>
@@ -653,7 +665,8 @@ function renderBriefing() {
   }
   const md = esc(state.briefing).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^[-*] (.*)$/gm, "• $1");
   setTimeout(() => el.querySelector("[data-speak-brief]")?.addEventListener("click", () => speak(state.briefing)));
-  el.innerHTML = `<button type="button" class="a11y-btn speak-brief" data-speak-brief aria-label="Read the briefing aloud">${icon("speaker", 16)} Read briefing aloud</button><div class="briefing">${md.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("")}</div>`;
+  const waText = `My inbox briefing (Inbox Zero Agent)\n\n${state.briefing.replace(/\*\*/g, "*")}`.slice(0, 1800);
+  el.innerHTML = `<div class="brief-actions"><button type="button" class="a11y-btn speak-brief" data-speak-brief aria-label="Read the briefing aloud">${icon("speaker", 16)} Read briefing aloud</button><a class="a11y-btn wa-btn" href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener" aria-label="Send the briefing to WhatsApp">${waMark(16)} Send to WhatsApp</a></div><div class="briefing">${md.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("")}</div>`;
 }
 
 // ------------------------------------------------------------------ export
@@ -760,7 +773,7 @@ async function connectGmail(body) {
   const res = await fetch("/api/gmail/connect", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
   if (!res.ok) { openGmailForm(data.error); return false; }
-  state.sources.gmail = { account: data.account, emails: data.emails };
+  state.sources.gmail = { account: data.account, emails: data.emails, sendMode: data.sendMode };
   composeInbox();
   refreshGmailButton();
   toast(`Loaded ${data.emails.length} emails from Gmail`);

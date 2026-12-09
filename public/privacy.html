@@ -4,27 +4,51 @@
 <body>
 <a class="back" href="/">&larr; Back to the app</a>
 <h1>Privacy Policy</h1>
-<p class="draft"><strong>Prototype draft.</strong> Inbox Zero Agent is a hackathon prototype. This page describes how the prototype actually behaves. It is not legal advice and will be reviewed before any public launch. Last updated 9 December 2026.</p>
+<p class="draft"><strong>Draft for a prototype.</strong> Inbox Zero Agent is an early prototype. This page describes how the app actually behaves today. It is not legal advice and will be reviewed before a public launch. Last updated 9 December 2026.</p>
 
-<h2>What we read</h2>
-<p>If you connect Gmail, the app reads recent messages from your inbox in <strong>read-only</strong> mode. It does not delete, move or mark emails as read. You can also use the built-in sample emails or upload .eml files instead.</p>
+<h2>Who we are</h2>
+<p>Inbox Zero Agent is a student project run by its developer (the "data controller" under UK GDPR). Contact: open an issue at <a href="https://github.com/yousofd7/inbox-zero-agent">github.com/yousofd7/inbox-zero-agent</a>.</p>
 
-<h2>Your Gmail app password</h2>
-<p>Your Gmail address and app password are kept <strong>in server memory only</strong> for your browser session. They are never written to disk, never logged and never shown back to you. They are forgotten when you click Disconnect or when the server restarts. You can revoke the app password at any time in your Google account.</p>
+<h2>Summary</h2>
+<ul>
+<li>We read your inbox only when you ask, and only to find tasks, dates and replies.</li>
+<li>We don't keep your emails. There is no email database.</li>
+<li>We never send an email unless you review it and press confirm.</li>
+<li>We don't sell your data or use it for advertising.</li>
+</ul>
+
+<h2>Connecting Gmail</h2>
+<p>You can connect Gmail in one of two ways:</p>
+<ul>
+<li><strong>Sign in with Google.</strong> Google asks you to allow two permissions: <em>read your email</em> (gmail.readonly) and <em>manage drafts and send email</em> (gmail.compose). We use the first to read your recent inbox, and the second only to send a reply after you confirm it. Google gives the app an access token that lasts about an hour. It is kept in server memory only, never written to disk or shown in your browser, and is revoked when you click Disconnect.</li>
+<li><strong>App password.</strong> Your Gmail address and a Google app password are kept in server memory only for your session. They are never written to disk or logged. They are forgotten when you disconnect, after two hours idle, or when the server restarts. You can revoke an app password any time in your Google account.</li>
+</ul>
+<p>The app never deletes, moves or marks your emails as read.</p>
+
+<h2>Google API Services: Limited Use</h2>
+<p>Inbox Zero Agent's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. We use Gmail data only to provide the features you see in the app. We don't use it for advertising, we don't sell it, we don't let people read it except where you ask us to or the law requires it, and we don't use it to train AI models.</p>
 
 <h2>How emails are processed</h2>
-<p>To find tasks, deadlines and replies, email text is sent to the <strong>Anthropic API</strong> (Claude) for processing. In demo mode with no API key, nothing leaves the server. We do not use your emails to train models.</p>
+<p>To find tasks, deadlines and draft replies, the text of the emails you select is sent to <strong>Anthropic</strong> (the Claude API), which processes it on our behalf. Anthropic does not use API data to train its models by default. In demo mode no email text leaves our server.</p>
 
-<h2>What we store</h2>
-<p>Nothing. The app has no database. Tasks, calendar events and drafted replies live in your browser tab until you close it. Your browser's local storage keeps only display preferences (large text, simple mode). A session cookie keeps you logged in and links you to your own session.</p>
+<h2>What we store, and for how long</h2>
+<ul>
+<li><strong>Emails, tasks, events and drafted replies:</strong> not stored. They live in your browser tab and are gone when you close it or press Reset.</li>
+<li><strong>Gmail and Outlook connections:</strong> in server memory only, as described above.</li>
+<li id="waitlist"><strong>Waitlist:</strong> if you join, we keep your email address and the date you joined, only to email you about the launch. You can ask us to remove it at any time. We keep it until launch or until you ask, whichever comes first.</li>
+<li><strong>Your browser:</strong> a session cookie and a login cookie keep you signed in to the demo. Local storage keeps your display settings (large text, simple mode) and whether you've seen the storage notice. We use no advertising or tracking cookies.</li>
+</ul>
 
-<h2>Sending email</h2>
-<p>The app <strong>never sends email automatically</strong>. A drafted reply is only sent, or saved to your Gmail Drafts, after you review it and press confirm.</p>
+<h2>Who else is involved</h2>
+<p>We use these service providers: <strong>Render</strong> (hosting), <strong>Anthropic</strong> (AI processing), <strong>Google</strong> (Gmail and, if set up, the waitlist sheet) and <strong>Microsoft</strong> (Outlook, if you connect it). Some of them may process data outside the UK under their own safeguards.</p>
+
+<h2>Sending email and WhatsApp</h2>
+<p>A drafted reply is only sent, or saved to your Gmail Drafts, after you review it and press confirm. "Send to WhatsApp" just opens WhatsApp with your briefing typed in; you choose who gets it and press send yourself.</p>
 
 <h2>Your rights</h2>
-<p>Under UK GDPR you can ask what data we hold about you and ask us to delete it. Because the prototype stores nothing, disconnecting or closing the tab removes your data.</p>
+<p>Under UK GDPR you can ask to see, correct or delete your data, and object to how we use it. Contact us using the link above. If you're unhappy with our answer, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk">ico.org.uk</a>.</p>
 
-<h2>Contact</h2>
-<p>Questions: open an issue at <a href="https://github.com/yousofd7/inbox-zero-agent">github.com/yousofd7/inbox-zero-agent</a>.</p>
+<h2>Changes</h2>
+<p>We'll update this page when the app changes, and change the date at the top.</p>
 <p><a href="/terms.html">Terms of use</a></p>
 </body></html>

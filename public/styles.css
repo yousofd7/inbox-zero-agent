@@ -437,3 +437,16 @@ body.simple .group h3 { font-size: 15px; }
 .storage-note{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;background:#1c1c28;color:#fff;padding:12px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;font-size:14px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .storage-note[hidden]{display:none}.storage-note a{color:#c9c9ff}
 @media (max-width:520px){ .waitlist input{min-width:0;flex:1 1 100%} .waitlist form{width:100%} .waitlist button.primary{flex:1 1 100%} }
+
+/* ---- WhatsApp, Google sign-in, waitlist consent ---- */
+.brief-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.brief-actions .speak-brief { margin-bottom: 0; }
+.wa-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-color: #86efac; color: #166534; }
+.wa-btn:hover { background: #f0fdf4; }
+.google-signin .google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 14px; font-weight: 700; border: 1.5px solid #d0d5dd; background: #fff; min-height: 44px; }
+.google-signin .google-btn:hover { border-color: #4285F4; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted, #667); font-size: 13px; margin: 6px 0 4px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line, #e5e7eb); }
+.waitlist-consent { flex-basis: 100%; display: block; font-size: 13.5px; opacity: .95; line-height: 1.45; }
+.waitlist .waitlist-consent input { flex: none; width: 16px; height: 16px; min-width: 0; padding: 0; margin: 0 6px 0 0; vertical-align: -3px; }
+.waitlist-consent a { color: #fff; }

@@ -44,7 +44,7 @@ Run `npm test` for a smoke test of the mock agent and the `.ics` writer.
 
 ## Use your real email
 
-You can connect **Gmail and Outlook at the same time**. Their emails are merged into one inbox, newest first, and each one gets a **Gmail** or **Outlook** badge. Everything is read-only: the app never sends, deletes, moves or marks email as read.
+You can connect **Gmail and Outlook at the same time**. Their emails are merged into one inbox, newest first, and each one gets a **Gmail** or **Outlook** badge. The app never deletes, moves or marks email as read, and it only sends a reply after you confirm it.
 
 ### Option A: drag in .eml files (no setup)
 
@@ -88,6 +88,48 @@ $env:GMAIL_APP_PASSWORD="abcd efgh ijkl mnop"
 To remove access later, delete the app password on the same Google page.
 
 **Sending a drafted reply:** with Gmail connected, each draft in the **Replies** tab has a **Send via Gmail** button. It always asks you to confirm first, showing From, To, Subject and the text. Nothing is ever sent automatically. When the app runs on your computer, it sends through Gmail directly. The online version on Render's free plan can't send email, because Render blocks email-sending ports. So the button there is **Save to Gmail Drafts**: the reply lands in your Gmail Drafts, and you click Send in Gmail.
+
+### Option B2: Sign in with Google (optional, about 15 minutes, one time)
+
+This adds a **Sign in with Google** button to the Connect Gmail window, so nobody needs an app password. The app password option stays as a fallback, and nothing changes until you set the two environment variables below. The app asks Google for two permissions: read email (`gmail.readonly`) and send a reply you confirm (`gmail.compose`). On Render this sends real email through the Gmail API, instead of saving to Drafts.
+
+Your app stays in Google's **Testing** mode, so Google doesn't need to review it. Only the people you add as test users (up to 100) can sign in, and they'll see a "Google hasn't verified this app" screen: click **Continue**. To open it to everyone later, Google must verify the app, and Gmail permissions also need a yearly security assessment.
+
+**1. Create a project and turn on the Gmail API**
+
+1. Go to https://console.cloud.google.com and sign in with your Google account.
+2. Click the project picker at the top → **New project**. Name it `Inbox Zero Agent` → **Create**. Make sure it's selected at the top.
+3. In the search bar type **Gmail API**, open it and click **Enable**.
+
+**2. Set up the consent screen**
+
+1. Search for **Google Auth Platform** (or go to **APIs & Services → OAuth consent screen**) and click **Get started**.
+2. **App information:** app name `Inbox Zero Agent`, support email = your email → **Next**.
+3. **Audience:** choose **External** → **Next**.
+4. **Contact information:** your email → **Next** → tick the agreement → **Create**.
+5. Open **Audience** in the left menu. Under **Test users** click **+ Add users**, enter the Gmail address you'll demo with → **Save**. Leave the publishing status as **Testing**.
+6. Open **Data access** → **Add or remove scopes**. Tick `.../auth/gmail.readonly` and `.../auth/gmail.compose` (search "gmail" if needed) → **Update** → **Save**.
+7. Optional, under **Branding**: add `https://inbox-zero-agent-4vtj.onrender.com/privacy.html` as the privacy policy link and `.../terms.html` as the terms link.
+
+**3. Create the client ID**
+
+1. Open **Clients** → **+ Create client**.
+2. **Application type:** Web application. Name: `Render`.
+3. Under **Authorized redirect URIs** click **+ Add URI** and paste exactly:
+   `https://inbox-zero-agent-4vtj.onrender.com/api/google/callback`
+   For local testing, add a second one: `http://localhost:3000/api/google/callback`
+4. Click **Create**. Copy the **Client ID** and the **Client secret** (keep the secret private, like a password).
+
+**4. Add them to Render**
+
+1. Open https://dashboard.render.com → your **inbox-zero-agent** service → **Environment**.
+2. Click **+ Add Environment Variable** twice and add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the values you copied.
+3. Click **Save, rebuild, and deploy**. Wait until it says **Live**.
+4. Open the app → **Connect Gmail** → **Sign in with Google**. Pick your test account, click **Continue** on the "unverified app" screen, tick **both** boxes, and click **Continue**. You're sent back to the app and your inbox loads.
+
+To run it locally instead, set the two variables in PowerShell before starting: `$env:GOOGLE_CLIENT_ID="..."` and `$env:GOOGLE_CLIENT_SECRET="..."`, then `npm.cmd start`.
+
+Good to know: the sign-in lasts about an hour, then the app asks you to sign in again. The token is kept in memory only, and clicking Disconnect revokes it. If Render gives you a different address, set `GOOGLE_REDIRECT_URI` to the exact callback URL you registered.
 
 ### Option C: connect your Outlook inbox (about 15 minutes, one time)
 
@@ -157,6 +199,29 @@ The repo includes `render.yaml`, so Render sets most things up for you. The free
 How to check: the **Logs** tab should show `Access password: ON` and `Live mode: Claude`.
 
 **Safety on the public link:** each visitor's Gmail connection is separate and kept in memory only. One visitor can never see another's mail. The `GMAIL_USER`/`GMAIL_APP_PASSWORD` environment variables are ignored when `APP_PASSWORD` is set, so never put your Gmail password in Render. Each browser can run one agent job at a time.
+
+## Waitlist and WhatsApp
+
+**Send to WhatsApp.** The Briefing tab has a **Send to WhatsApp** button. It opens WhatsApp (app or web) with your briefing already typed in. You pick the chat and press send. No setup, no account and nothing is sent automatically.
+
+**Waitlist.** The **Join the waitlist** form at the bottom of the page asks for an email and a consent tick. Sign-ups are saved in two free ways:
+
+- **A Google Sheet (recommended online).** Render's free plan wipes its disk on every deploy or restart, so on Render send sign-ups to your own Google Sheet:
+  1. Create a new Google Sheet, then click **Extensions → Apps Script**.
+  2. Replace the code with:
+     ```js
+     function doPost(e) {
+       const d = JSON.parse(e.postData.contents);
+       SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].appendRow([d.at, d.email, d.source]);
+       return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
+     }
+     ```
+  3. Click **Deploy → New deployment**, choose type **Web app**, set **Execute as: Me** and **Who has access: Anyone**, then **Deploy** and allow access. Copy the **Web app URL**.
+  4. In Render → **Environment**, add `WAITLIST_WEBHOOK_URL` with that URL → **Save, rebuild, and deploy**.
+  Keep the URL private, because anyone who has it can add rows.
+- **A local file.** Without the webhook, sign-ups go to `data/waitlist.csv` (not committed to git). That's fine on your own computer, but on Render the file disappears at the next deploy.
+
+Paid options for later: a mailing-list service (Mailchimp, Buttondown, ConvertKit) gives you unsubscribe links and launch emails. Render persistent disks or a database cost about $7 a month or more.
 
 ## How it works
 
