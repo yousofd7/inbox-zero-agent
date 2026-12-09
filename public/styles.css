@@ -376,3 +376,49 @@ body.simple .decide button { font-size: 18px; padding: 12px 24px; }
 body.simple .group h3 { font-size: 15px; }
 .simple-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
 .simple-head h2 { margin: 0; font-size: 24px; font-weight: 800; color: var(--ink); }
+
+/* ================= Responsive: tablets and phones ================= */
+@media (max-width: 1200px) {
+  body, body.large { height: auto; }
+  .layout, body.large .layout { grid-template-columns: 1fr; }
+  .panel { max-height: none; }
+  .email-list, .log, .tab-body { max-height: 70vh; }
+  body.simple .layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  html, body { overflow-x: hidden; }
+  .topbar { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+  .controls { flex-wrap: wrap; gap: 8px; width: 100%; justify-content: flex-start; }
+  .a11y { flex-wrap: wrap; border-right: 0; padding-right: 0; margin-right: 0; width: 100%; }
+  #processBtn { margin-left: auto; }
+  .layout { padding: 10px; gap: 12px; }
+  .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
+  .tabs { overflow-x: auto; }
+  .tab { min-width: 84px; }
+  .export-bar { flex-wrap: wrap; }
+  button, .a11y-btn, .btn-link, select { min-height: 40px; }
+  .src, .icon-btn, .tab { min-height: 0; }
+  dialog { width: 94vw; }
+  .dialog-body { padding: 16px; }
+}
+@media (max-width: 520px) {
+  .tagline { display: none; }
+  h1 { font-size: 18px; }
+  .logo-badge { width: 32px; height: 32px; }
+  .a11y-btn { flex: 1 1 auto; padding: 8px 8px; font-size: 12.5px; justify-content: center; }
+  #modelWrap { flex: 1 1 100%; }
+  #modelWrap select { width: 100%; }
+  #processBtn { flex: 1 1 100%; justify-content: center; margin-left: 0; }
+  .stat b { font-size: 24px; }
+  .stat span { font-size: 9.5px; }
+  .source-bar button { flex: 1 1 45%; justify-content: center; }
+  .task { grid-template-columns: 20px 1fr; }
+  .task > .icon-btn { grid-column: 2; justify-self: start; }
+  .ev { grid-template-columns: 1fr; gap: 4px; }
+  .decide button { flex: 1; justify-content: center; min-height: 44px; }
+  .simple-head { flex-direction: column; align-items: flex-start; }
+  .simple-head h2 { font-size: 20px; }
+  .code-box { font-size: 26px; }
+  .draft .row { gap: 8px; }
+  .draft .note { margin-left: 0; }
+}
