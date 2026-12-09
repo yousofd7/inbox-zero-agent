@@ -17,6 +17,11 @@
       </div>
     </div>
     <div class="controls">
+      <div class="a11y" role="group" aria-label="Accessibility">
+        <button id="speakBtn" class="a11y-btn" aria-pressed="false" aria-label="Read aloud">Read aloud</button>
+        <button id="largeBtn" class="a11y-btn" aria-pressed="false" aria-label="Large text and high contrast">Large text</button>
+        <button id="simpleBtn" class="a11y-btn" aria-pressed="false" aria-label="Simple mode">Simple mode</button>
+      </div>
       <span id="modeBadge" class="badge">…</span>
       <label class="select-wrap" id="modelWrap" title="Claude model">
         <select id="modelSelect"></select>
@@ -24,7 +29,7 @@
       <label class="toggle" id="mockToggleWrap" title="Use the scripted agent even if an API key is set">
         <input type="checkbox" id="forceMock" /> Mock
       </label>
-      <button id="processBtn" class="primary">Process inbox</button>
+      <button id="processBtn" class="primary" aria-label="Process inbox">Process inbox</button>
     </div>
   </header>
 

@@ -341,3 +341,38 @@ button.approve { background: var(--low); border-color: var(--low); border-radius
 button.send-gmail { border: 1.5px solid #f6c4bf; color: #b3261e; font-weight: 700; background: #fff; }
 button.send-gmail:hover:not(:disabled) { background: #fdecea; }
 #sendDialog .mail-body { background: #f8f9ff; border-radius: 12px; padding: 12px; margin: 4px 0; }
+
+/* ================= Accessibility ================= */
+.a11y { display: flex; gap: 6px; padding-right: 8px; margin-right: 4px; border-right: 1px solid var(--line); }
+.a11y-btn { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 10px; border: 1.5px solid #c7d2fe; color: #3730a3; background: #fff; white-space: nowrap; }
+.a11y-btn:hover { background: #eef2ff; }
+.a11y-btn.on { background: #3730a3; color: #fff; border-color: #3730a3; }
+.speak-brief { margin-bottom: 12px; }
+.task .icon-btn.speak { align-self: start; }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+/* Large text + high contrast */
+body.large { font-size: 18px; --ink: #000; --muted: #1f2937; --line: #6b7280; }
+body.large .task .title { font-size: 20px; }
+body.large .task .details, body.large .email .snippet, body.large .log { font-size: 16px; }
+body.large .email .from, body.large .email .subject { font-size: 16px; }
+body.large .chip, body.large .due, body.large .prio, body.large .src { font-size: 14px; }
+body.large button.small, body.large .a11y-btn, body.large .btn-link { font-size: 15px; padding: 8px 14px; }
+body.large .tab { font-size: 18px; }
+body.large .briefing { font-size: 19px; line-height: 1.7; }
+body.large .task { border-left-width: 10px; box-shadow: 0 0 0 2px #111827; }
+body.large .decide button { font-size: 17px; padding: 10px 18px; }
+body.large .decide .no { border: 2px solid #be123c; color: #9f1239; }
+body.large .muted, body.large .sub { color: #111827; }
+body.large .layout { grid-template-columns: 360px minmax(320px, 1fr) 560px; }
+
+/* Simple mode: just what to do today */
+body.simple .inbox, body.simple .activity { display: none; }
+body.simple .layout { grid-template-columns: minmax(0, 860px); justify-content: center; }
+body.simple .export-bar label, body.simple #copyMdBtn { display: none; }
+body.simple .task { padding: 18px; }
+body.simple .task .title { font-size: 20px; }
+body.simple .decide button { font-size: 18px; padding: 12px 24px; }
+body.simple .group h3 { font-size: 15px; }
+.simple-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.simple-head h2 { margin: 0; font-size: 24px; font-weight: 800; color: var(--ink); }

@@ -50,6 +50,7 @@ async function init() {
   $(".logo").innerHTML = `<span class="logo-badge">${icon("inbox", 20)}</span>${icon("arrow", 16, "logo-arrow")}<span class="logo-badge ok">${icon("check", 20)}</span>`;
   $("#processBtn").innerHTML = `${icon("play", 14)} Process inbox`;
   $("#uploadBtn").innerHTML = `${icon("upload", 14)} .eml files`;
+  setupA11y();
   $("#outlookBtn").addEventListener("click", outlookClick);
   $("#gmailBtn").addEventListener("click", gmailClick);
   $("#gmailCancel").addEventListener("click", () => $("#gmailDialog").close());
@@ -371,7 +372,9 @@ function renderBoard() {
   }
   const buckets = ["Today", "Next 48 hours", "This week", "Later", "Someday"];
   const sorted = [...state.tasks].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || PRIO_ORDER[a.priority] - PRIO_ORDER[b.priority]);
-  let html = "";
+  let html = document.body.classList.contains("simple")
+    ? `<div class="simple-head"><h2>Here's what you need to do today</h2><button type="button" class="a11y-btn" data-speak-all>${icon("speaker", 16)} Read my day</button></div>`
+    : "";
   const proposed = [...state.tasks, ...state.events].filter((x) => x.status === "proposed").length;
   if (proposed && !state.running) html += `<div class="review-bar"><span>${icon("eye", 14)} <b>${proposed}</b> items proposed. Approve what you want to keep. Only approved items are exported.</span></div>`;
   if (state.flags.length) {
@@ -385,12 +388,17 @@ function renderBoard() {
   }
   html += rejectedHTML(state.tasks);
   el.innerHTML = html;
+  el.querySelector("[data-speak-all]")?.addEventListener("click", speakDay);
   wireDecisions(el);
   el.querySelectorAll("[data-src]").forEach((b) => b.addEventListener("click", () => { highlightEmail(b.dataset.src); openEmail(b.dataset.src); }));
   el.querySelectorAll("[data-done]").forEach((cb) => cb.addEventListener("change", () => {
     const t = state.tasks.find((x) => x.id === cb.dataset.done);
     t.done = cb.checked;
     renderBoard();
+  }));
+  el.querySelectorAll("[data-speak-task]").forEach((b) => b.addEventListener("click", () => {
+    const t = state.tasks.find((x) => x.id === b.dataset.speakTask);
+    if (t) speak(taskSentence(t));
   }));
   el.querySelectorAll("[data-ics]").forEach((b) => b.addEventListener("click", () => {
     const t = state.tasks.find((x) => x.id === b.dataset.ics);
@@ -440,6 +448,7 @@ function taskCard(t) {
       </div>
       ${decideHTML(t)}
     </div>
+    <button type="button" class="icon-btn speak" data-speak-task="${t.id}" aria-label="Read this task aloud" title="Read aloud">${icon("speaker", 16)}</button>
     ${t.due && t.status === "approved" ? `<button class="icon-btn" data-ics="${t.id}" title="Add deadline to calendar (.ics)">${icon("calendar", 16)}</button>` : ""}
   </div>`;
 }
@@ -571,6 +580,71 @@ function confirmSend(d) {
   $("#sendDialog").showModal();
 }
 
+// ------------------------------------------------------------------ accessibility
+
+const canSpeak = "speechSynthesis" in window;
+
+function speak(text) {
+  if (!canSpeak) return toast("Read aloud isn't supported in this browser");
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/\*\*/g, "").replace(/[•#]/g, ""));
+  u.lang = "en-GB";
+  u.rate = 0.95;
+  u.onend = u.onerror = () => { if (!speechSynthesis.speaking) stopSpeaking(); };
+  setPressed($("#speakBtn"), true);
+  $("#speakBtn").innerHTML = `${icon("stop", 14)} Stop reading`;
+  speechSynthesis.speak(u);
+}
+
+function stopSpeaking() {
+  if (canSpeak) speechSynthesis.cancel();
+  setPressed($("#speakBtn"), false);
+  $("#speakBtn").innerHTML = `${icon("speaker", 15)} Read aloud`;
+}
+
+function taskSentence(t) {
+  const due = t.due ? `, due ${friendlyDate(t.due).replace(/(\d{2}):(\d{2})/, "at $1:$2")}` : "";
+  return `${t.title}${due}. ${t.priority} priority.`;
+}
+
+function speakDay() {
+  const open = state.tasks.filter((t) => t.status !== "rejected" && !t.done)
+    .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+  if (!open.length && !state.briefing) return speak("You have nothing to do yet. Press Process inbox first.");
+  const top = open.slice(0, 5).map((t, i) => `${i + 1}. ${taskSentence(t)}`).join(" ");
+  const flags = state.flags.filter((f) => f.kind === "suspicious").length;
+  speak(`You have ${open.length} task${open.length === 1 ? "" : "s"}. ${top}${flags ? ` Warning: ${flags} suspicious email${flags > 1 ? "s were" : " was"} flagged. Don't click links in ${flags > 1 ? "them" : "it"}.` : ""}`);
+}
+
+function setPressed(btn, on) {
+  btn.setAttribute("aria-pressed", String(on));
+  btn.classList.toggle("on", on);
+}
+
+function setupA11y() {
+  $("#speakBtn").innerHTML = `${icon("speaker", 15)} Read aloud`;
+  $("#largeBtn").innerHTML = `${icon("textSize", 15)} Large text`;
+  $("#simpleBtn").innerHTML = `${icon("simple", 15)} Simple mode`;
+  $("#speakBtn").addEventListener("click", () => {
+    if (canSpeak && speechSynthesis.speaking) return stopSpeaking();
+    state.briefing ? speak(state.briefing) : speakDay();
+  });
+  const toggles = { large: $("#largeBtn"), simple: $("#simpleBtn") };
+  for (const [cls, btn] of Object.entries(toggles)) {
+    const on = localStorage.getItem(`a11y-${cls}`) === "1";
+    document.body.classList.toggle(cls, on);
+    setPressed(btn, on);
+    btn.addEventListener("click", () => {
+      const now = !document.body.classList.contains(cls);
+      document.body.classList.toggle(cls, now);
+      setPressed(btn, now);
+      localStorage.setItem(`a11y-${cls}`, now ? "1" : "0");
+      if (cls === "simple") { showTab("board"); renderBoard(); }
+      toast(`${cls === "large" ? "Large text" : "Simple mode"} ${now ? "on" : "off"}`);
+    });
+  }
+}
+
 function renderBriefing() {
   const el = $("#tab-briefing");
   if (!state.briefing) {
@@ -578,7 +652,8 @@ function renderBriefing() {
     return;
   }
   const md = esc(state.briefing).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^[-*] (.*)$/gm, "• $1");
-  el.innerHTML = `<div class="briefing">${md.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("")}</div>`;
+  setTimeout(() => el.querySelector("[data-speak-brief]")?.addEventListener("click", () => speak(state.briefing)));
+  el.innerHTML = `<button type="button" class="a11y-btn speak-brief" data-speak-brief aria-label="Read the briefing aloud">${icon("speaker", 16)} Read briefing aloud</button><div class="briefing">${md.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`).join("")}</div>`;
 }
 
 // ------------------------------------------------------------------ export

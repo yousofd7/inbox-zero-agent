@@ -10,6 +10,14 @@ Claude does not just summarise. It **acts through tools**: it creates tasks, che
 
 **Fast.** The inbox is split into small batches that several agents work on in parallel, sharing one calendar and one board.
 
+## Accessibility
+
+Three buttons sit in the header, and the app remembers your choices:
+
+- **Read aloud** speaks the briefing, or your top tasks if there's no briefing yet. Each task and the Briefing tab also have their own speaker button. Click again to stop. It uses the browser's built-in voice, so there's nothing to install.
+- **Large text** turns on bigger fonts, stronger contrast, thicker outlines and larger buttons.
+- **Simple mode** hides the inbox and the agent log and shows one calm list: *Here's what you need to do today*, with big Approve / Reject buttons and a **Read my day** button.
+
 ## Quick start
 
 Needs Node.js 18 or newer.
