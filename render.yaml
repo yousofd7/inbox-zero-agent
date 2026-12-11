@@ -1,6 +1,7 @@
 # Render Blueprint: one free Node web service.
-# Secrets (ANTHROPIC_API_KEY, APP_PASSWORD) are entered in the Render dashboard,
-# never committed to this repo.
+# Secrets are entered in the Render dashboard (Environment tab), never
+# committed to this repo. Only DATABASE_URL and CRON_SECRET are needed for
+# student accounts and morning summaries; the rest are optional extras.
 services:
   - type: web
     name: inbox-zero-agent
@@ -16,7 +17,13 @@ services:
         value: Europe/London
       - key: CLAUDE_MODEL
         value: claude-sonnet-5-5
-      - key: ANTHROPIC_API_KEY
+      - key: ANTHROPIC_API_KEY   # optional: leave empty to use the built-in rules
         sync: false
-      - key: APP_PASSWORD
+      - key: APP_PASSWORD        # optional: "class code" students need to create an account
         sync: false
+      - key: DATABASE_URL        # free Neon Postgres connection string, so accounts survive restarts
+        sync: false
+      - key: CRON_SECRET         # any long random text; used by the morning pinger
+        generateValue: true
+      - key: SECRET_KEY          # encrypts saved logins; keep it the same forever
+        generateValue: true

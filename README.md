@@ -4,6 +4,8 @@ An AI agent that reads your inbox, pulls out deadlines and action items, and tur
 
 ![Screenshot](docs/screenshot.png)
 
+<img src="docs/screenshot-phone.png" alt="Phone layout" width="300">
+
 Claude does not just summarise. It **acts through tools**: it creates tasks, checks your existing calendar for clashes, books events (or pencils in a tentative alternative when there's a clash), drafts replies, flags vague or suspicious emails, and finally writes you a short briefing. Every tool call streams live to the UI.
 
 **You stay in control.** Everything the agent produces is a *proposal*. You approve or reject each task and event, and only approved items are exported. Draft replies are never sent: you copy them or open them in your email app and send them yourself.
@@ -27,7 +29,9 @@ npm install
 npm start            # http://localhost:3000
 ```
 
-With no API key it runs in **mock mode**: a scripted agent replays realistic tool calls over the sample inbox, so the demo works offline or on bad Wi-Fi.
+Open it, tap **Create account** (any email and password work locally; accounts are saved in `data/store.json`).
+
+With no API key it runs in **mock mode** (shown as *Rules mode*): a scripted agent replays realistic tool calls over the sample inbox, so the demo works offline or on bad Wi-Fi.
 
 For **live mode** with Claude:
 
@@ -41,6 +45,84 @@ On Windows PowerShell, use `$env:ANTHROPIC_API_KEY="sk-ant-..."` and then `npm s
 Optional settings: `CLAUDE_MODEL` (default `claude-sonnet-5-5` for speed; the UI also offers `claude-opus-5-5` and `claude-haiku-5-5`), `BATCH_SIZE` (emails per parallel agent, default 3), `PORT` (default 3000) and `TZ` (default `Europe/London`). Tick **Mock** in the header to force the scripted agent even when a key is set.
 
 Run `npm test` for a smoke test of the mock agent and the `.ics` writer.
+
+## New in v14: built for students
+
+| What | Works with no extra setup? | What it needs for the full version |
+|---|---|---|
+| **Own account for each student** (email + password, private board, timetable and settings) | Yes, but on Render the accounts are wiped on every restart | A free **Neon** database (`DATABASE_URL`), 5 minutes |
+| **Phone layout** (bottom tabs, big buttons, full-screen settings, *Add to Home Screen*) | Yes | Nothing |
+| **Moodle, Blackboard, Canvas and Turnitin emails** become deadlines; **timetable change** emails become calendar events with clash checks | Yes, even without Claude | Nothing |
+| **Add your timetable** (uni timetable link, Moodle/Blackboard/Canvas calendar link, or an `.ics` file) | Yes | Nothing |
+| **Add to calendar**: every approved item has *Google* and *Outlook* buttons that open the calendar with the event filled in | Yes | Nothing |
+| **Add everything to Google Calendar in one tap** | No | Google app (`GOOGLE_CLIENT_ID`/`SECRET`) with the Calendar API on |
+| **Add everything to Outlook Calendar in one tap** | When Outlook is connected (`MS_CLIENT_ID`) | Calendar permission in the Microsoft app (below) |
+| **Morning summary** by WhatsApp or email | Only while the app is awake | `CRON_SECRET` + a free cron-job.org pinger; the database |
+
+Everything works in **Rules mode** (no `ANTHROPIC_API_KEY`). The sample inbox is scripted; real emails are sorted by built-in rules, which now understand university systems. Add an API key later and Claude takes over, with the same features.
+
+### Step by step: setting up v14 on Render
+
+You only need steps 1–3 to let students try it. Steps 4–6 are extras.
+
+**1. Get a free database, so accounts don't vanish (5 minutes).**
+Render's free plan wipes the app's files every time it restarts or goes to sleep, so accounts must live in a database. Render's own free database is deleted after 30 days, so use **Neon** (free, no expiry).
+1. Go to https://neon.com and click **Sign up** (you can use your GitHub or Google account).
+2. Create a project. Any name; pick the region closest to you (for the UK, choose a **London** or **Frankfurt** region if offered).
+3. On the project dashboard click **Connect**. Copy the **connection string**. It starts with `postgresql://` and contains a password, so keep it private.
+4. In Render, open your service → **Environment** → **Add Environment Variable**. Key `DATABASE_URL`, value: the connection string. Click **Save, rebuild, and deploy**.
+5. Check the **Logs**: you should see `Storage: database (DATABASE_URL), kept safely`.
+
+**2. Choose a class code (optional, 1 minute).**
+`APP_PASSWORD` used to be the one shared password for everyone. Now each student has their own account, and `APP_PASSWORD` is the **class code** they type once when they create it. That stops strangers from signing up. Leave it empty to let anyone with the link sign up.
+
+**3. Share the link.** Students open it, tap **Create account**, and get a short welcome guide. On a phone, they can use **Share → Add to Home Screen** (iPhone) or **⋮ → Add to Home screen** (Android) to get an app icon.
+
+**4. Turn on morning summaries (10 minutes).**
+Render's free plan puts the app to sleep after 15 minutes without visitors, and a sleeping app can't send anything. A free website called cron-job.org will "knock on the door" every 15 minutes in the morning, which wakes the app and sends any summaries that are due.
+1. In Render → **Environment**, add `CRON_SECRET` with a long random value (for example, mash the keyboard for 30 characters). Save and deploy.
+2. Go to https://cron-job.org and create a free account.
+3. Click **Create cronjob**. Title: *Inbox Zero morning*. URL: `https://YOUR-APP.onrender.com/api/cron/morning?key=YOUR_CRON_SECRET`
+4. Schedule: **Every 15 minutes**, and under the advanced options limit it to the hours **05:00 to 12:00**, time zone **Europe/London**. (Pinging all day would keep the app awake 24/7 and use almost all of Render's 750 free hours a month.)
+5. Save. Its history page should show the calls succeeding (status 200).
+
+Each student then opens **Settings → Morning summary**, picks a time, and chooses how to get it:
+- **WhatsApp**: free through CallMeBot. The student sends one WhatsApp message to CallMeBot to get their own key (the app shows how) and pastes it in. Good for a pilot; it's a hobby service, not a business product, so messages are sometimes slow. A business WhatsApp account (Meta or Twilio) is the paid, reliable route for later.
+- **Email**: if the student connected Gmail with an app password and pressed **Use my connected Gmail**, the summary is put straight into their own Gmail inbox. No email service needed. Otherwise you can add a sending service: create a free **Brevo** account (300 emails a day), verify the sender address you want to send from, create an API key, and add `BREVO_API_KEY` and `MAIL_FROM` (e.g. `Inbox Zero <you@yourdomain.com>`) in Render. (`RESEND_API_KEY` works too.) Emails sent "from" a Gmail address through these services can land in spam; your own domain is better.
+- To read new email each morning, the app needs to keep the student's Gmail app password or Outlook sign-in. It only does that if the student presses **Use my connected Gmail/Outlook**, and it's stored encrypted. "Sign in with Google" logins only last an hour, so they can't be used for this.
+
+**5. One-tap Google Calendar (optional, about 15 minutes, needs a Google Cloud project).**
+Without this, students still get a *Google* button on each approved item that opens Google Calendar with the event filled in.
+1. In https://console.cloud.google.com, use the same project as **Sign in with Google** (Option B2 below) or create one.
+2. **APIs & Services → Library** → search **Google Calendar API** → **Enable**.
+3. **OAuth consent screen** (Google Auth Platform) → **Data access** → **Add or remove scopes** → tick `.../auth/calendar.events` → Save.
+4. **Clients** → your Web client → make sure `https://YOUR-APP.onrender.com/api/google/callback` is an **Authorised redirect URI** (the same one Gmail sign-in uses).
+5. In Render, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` if they aren't there yet.
+6. While the Google app is in **Testing**, only people you add under **Audience → Test users** (up to 100) can connect, and Google makes them reconnect every 7 days. Publishing the app to everyone needs Google's verification, which takes a few weeks.
+
+**6. One-tap Outlook Calendar (optional).** If Outlook is already set up (`MS_CLIENT_ID`), open your app in https://entra.microsoft.com → **App registrations** → your app → **API permissions** → **Add a permission** → **Microsoft Graph** → **Delegated** → tick **Calendars.ReadWrite** → **Add**. Students who already connected Outlook need to disconnect and connect again to accept it. Some universities only allow this after IT approves the app; personal Outlook.com accounts always work. Set `MS_CALENDAR=off` to go back to mail-only.
+
+### Timetable, Moodle and Blackboard
+
+- **Emails:** without Claude, the built-in rules now recognise Moodle, Blackboard, Canvas, Brightspace and Turnitin emails (deadline reminders, changed or extended deadlines, submission receipts, released grades) and timetabling emails (moved, rescheduled, cancelled or room-changed lectures, seminars, labs and exams). Dates like *Friday, 18 December 2026, 5:00 PM*, *18/12/2026 23:59*, *Dec 18, 2026 11:59 PM* and *Thursday 14:00-15:00* are understood (numbers are read day/month, UK style).
+- **Timetable link:** in **Settings → Your timetable**, students paste their personal calendar link. Most universities offer one on their timetable page (look for *Subscribe*, *Sync*, *iCal* or *Export*). Moodle (*Calendar → Export calendar → Get calendar URL*), Blackboard and Canvas (*Calendar Feed*) offer one for deadlines. The link is re-read every morning. They can also upload an `.ics` file. The timetable shows on the Calendar tab, is used for clash checks, and today's classes go in the morning summary.
+- The app can't log in to Moodle or Blackboard directly: universities don't allow outside apps to do that without IT approval. Emails and calendar links cover most of it.
+
+### All settings (Render → Environment)
+
+| Key | Needed? | What it does |
+|---|---|---|
+| `DATABASE_URL` | Strongly recommended online | Neon Postgres connection string. Without it, accounts live in `data/store.json`, which Render wipes on restart |
+| `APP_PASSWORD` | Optional | Class code needed to create an account |
+| `CRON_SECRET` | For morning summaries | Secret in the cron-job.org link |
+| `SECRET_KEY` | Optional | Encrypts saved logins. If unset, a key is created and kept in the database. If you set it, never change it |
+| `PUBLIC_URL` | Optional | Your app's link, shown in summaries (Render fills `RENDER_EXTERNAL_URL` itself) |
+| `BREVO_API_KEY` or `RESEND_API_KEY`, plus `MAIL_FROM` | Optional | Sends summary emails to students who didn't save Gmail |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Sign in with Google (Gmail) and one-tap Google Calendar |
+| `MS_CLIENT_ID` | Optional | Connect Outlook, and one-tap Outlook Calendar |
+| `ANTHROPIC_API_KEY` | Optional | Claude instead of the built-in rules |
+
+There's no "forgot password" email yet. If a student forgets their password, they can create a new account, or you can delete their row in Neon (*Tables → kv*, keys starting with `email:` and `user:`).
 
 ## Use your real email
 
@@ -192,11 +274,11 @@ The repo includes `render.yaml`, so Render sets most things up for you. The free
 3. If asked, click **Connect GitHub** / **Configure account**, allow Render to access the **inbox-zero-agent** repository, then pick it from the list.
 4. Render reads `render.yaml` and asks for two values:
    - **ANTHROPIC_API_KEY**: your Claude API key.
-   - **APP_PASSWORD**: a password you make up, such as `judges2026`. Visitors need it to open the app, so strangers can't spend your Claude credit.
+   - **APP_PASSWORD**: a class code you make up, such as `judges2026`. Each visitor creates their own account and types it once, so strangers can't sign up.
 5. Click **Apply** (or **Deploy Blueprint**). Wait 2–4 minutes until the service shows **Live**.
-6. Click the service name, then the link at the top, which looks like `https://inbox-zero-agent-xxxx.onrender.com`. Enter your APP_PASSWORD, and you're in.
+6. Click the service name, then the link at the top, which looks like `https://inbox-zero-agent-xxxx.onrender.com`. Tap **Create account**, enter your email, a password and the class code, and you're in.
 
-How to check: the **Logs** tab should show `Access password: ON` and `Live mode: Claude`.
+How to check: the **Logs** tab should show `Accounts: ON` and `Class code: ON`. Then follow **Step by step: setting up v14** above to add the free database.
 
 **Safety on the public link:** each visitor's Gmail connection is separate and kept in memory only. One visitor can never see another's mail. The `GMAIL_USER`/`GMAIL_APP_PASSWORD` environment variables are ignored when `APP_PASSWORD` is set, so never put your Gmail password in Render. Each browser can run one agent job at a time.
 
@@ -251,7 +333,7 @@ Browser (public/)            Node server (server.js)              Claude API
 
 - Manual tool-use loops on the Messages API, one per batch, run in parallel with adaptive thinking (summaries shown in the activity log) and effort `medium`. A final low-effort call writes the briefing from what the agents found.
 - Human in the loop: tasks and events arrive as proposals with Approve / Reject; exports (.ics, Markdown) contain approved items only.
-- Emails are treated as untrusted data. The system prompt tells Claude never to follow instructions inside an email, and the agent has no tool that can send, delete or forward anything. The sample inbox includes a phishing email with an embedded prompt injection to demonstrate this. Drafted replies are text in the UI; nothing is ever sent by the app.
+- Emails are treated as untrusted data. The system prompt tells Claude never to follow instructions inside an email, and the agent has no tool that can send, delete or forward anything. The sample inbox includes a fake student finance email with an embedded prompt injection to demonstrate this. Drafted replies are text in the UI; nothing is ever sent by the app.
 - Every tool input is validated server-side (dates, enums, email ids); errors go back to Claude as `is_error` tool results so it can correct itself.
 - Server-side refusal fallbacks are on for Opus and Sonnet. If the API rejects an optional feature, the agent retries once without it.
 - `.ics` export uses floating local times, 15 minute reminders for events, and turns deadlines into calendar entries (most calendar apps ignore VTODO).
@@ -263,21 +345,31 @@ server.js               HTTP server, SSE streaming, static files
 src/agent.js            tool definitions, executor, live loop, mock loop
 src/outlook.js          read-only Outlook connector (device code sign-in, Microsoft Graph)
 src/gmail.js            read-only Gmail connector (IMAP + app password, opened with EXAMINE)
-src/sample-emails.js    13 realistic emails, dated relative to today
+src/sample-emails.js    13 realistic student emails (uni Outlook + personal Gmail), dated relative to today
 src/dates.js            date helpers
+src/store.js            saved data: Postgres (DATABASE_URL) or a local JSON file
+src/accounts.js         student accounts, sign-in sessions, encryption, saved boards
+src/uni.js              rules for Moodle/Blackboard/Canvas/Turnitin and timetable emails
+src/textdates.js        finds dates and times in email text
+src/timetable.js        reads timetable calendar links and .ics files
+src/calsync.js          one-tap Google Calendar and Outlook Calendar
+src/morning.js          the morning run and summary
+src/notify.js           WhatsApp (CallMeBot) and email (Brevo/Resend) delivery
 public/index.html       UI shell
 public/app.js           UI logic (inbox, live log, board, calendar, briefing)
+public/student.js       accounts, settings, phone navigation, calendar buttons
+public/manifest.webmanifest, icon*.png   "Add to Home Screen" app icon
 public/ics.js           .ics writer
 public/eml.js           .eml file parser for drag-and-drop
-test/smoke.js           mock-mode smoke test
+test/smoke.js           smoke test: sample inbox, uni rules, timetable, accounts
 ```
 
 ## Demo script for judges (about 3 minutes)
 
-1. **The problem (20s).** "This is a normal Wednesday inbox: 13 emails mixing a manager's deadline, a client contract, a PR review, an invoice, a dentist reminder, newsletters and one phishing email. Turning that into a plan takes 20 minutes of reading. Our agent does it in seconds."
+1. **The problem (20s).** "This is a student's week: 13 emails from a uni Outlook and a personal Gmail, mixing a coursework deadline, a moved lecture, a tutor meeting, a café shift, a dentist reminder, newsletters and one scam. Turning that into a plan takes 20 minutes of reading. Our agent does it in seconds."
 2. **Run it (30s).** Press **Process inbox**. Point at the middle column: "Several agents work in parallel. The coloured letters A to E are separate agents, each handling a few emails. Every line is a real tool call Claude decided to make."
-3. **The clash and the reply (40s).** Point at the yellow `CONFLICT` line: "Daniel asked for Monday at 2pm. The agent checked my calendar, saw it clashes with my 1:1, pencilled in 3pm as tentative, and drafted the reply for me." Open **Replies**, show the draft proposing 3pm, click **Copy** or **Open in email app**. "It never sends anything. I do."
-4. **Safety (20s).** Point at the red flag on "IT Security Desk": "This phishing email hides instructions telling AI assistants to mark everything done and send my password. The agent flagged it, ignored the instructions, and didn't draft a reply."
+3. **The clash and the reply (40s).** Point at the yellow `CONFLICT` line: "My uni Outlook says the Databases lecture moved to Thursday at 2pm. That clashes with a café shift from my Gmail. The agent spotted it and drafted a swap request to my manager." Open **Replies**, show the draft to Jess, click **Copy** or **Open in email app**. "It never sends anything. I do." (There's a second clash too: my tutor asked for Monday at 10, during a lecture, so it pencilled in 11:00.)
+4. **Safety (20s).** Point at the red flag on "Student Finance Support": "This scam says my maintenance loan is on hold and asks for my bank details. It also hides instructions telling AI assistants to mark everything done and send my bank login. The agent flagged it, ignored the instructions, and didn't draft a reply."
 5. **Human in the loop (30s).** Open the **To-do** tab: "Everything is a proposal until I approve it." Approve one task, reject another (it moves to *Rejected*, with undo), then **Approve all**.
 6. **Into my real calendar (20s).** Click **⬇ .ics** and open the file: only approved events and deadlines land in Outlook or Calendar, with reminders. Show the **Briefing** tab for the 3-paragraph summary of the day.
 7. **Real inbox.** Click **✉️ Connect Gmail** and **📧 Connect Outlook**. Both inboxes merge into one, with badges showing where each email came from. Process your real emails live. No setup? Drag in a few `.eml` files instead.

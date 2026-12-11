@@ -1,7 +1,7 @@
 {
   "name": "inbox-zero-agent",
-  "version": "1.0.0",
-  "description": "Agent that turns an email inbox into a to-do board and calendar (.ics) using Claude",
+  "version": "1.4.0",
+  "description": "Turns a student inbox, timetable and uni deadlines into a to-do board and calendar, with Claude or built-in rules",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,7 +12,8 @@
     "@anthropic-ai/sdk": "^1.18.0",
     "imapflow": "^2.12.2",
     "mailparser": "^3.15.2",
-    "nodemailer": "^10.6.5"
+    "nodemailer": "^10.6.5",
+    "pg": "^8.23.1"
   },
   "type": "module",
   "engines": {
