@@ -4,7 +4,7 @@
 <body>
 <a class="back" href="/">&larr; Back to the app</a>
 <h1>Privacy Policy</h1>
-<p class="draft"><strong>Draft for a prototype.</strong> Inbox Zero Agent is an early prototype. This page describes how the app actually behaves today. It is not legal advice and will be reviewed before a public launch. Last updated 9 December 2026.</p>
+<p class="draft"><strong>Draft for a prototype.</strong> Inbox Zero Agent is an early prototype. This page describes how the app actually behaves today. It is not legal advice and will be reviewed before a public launch. Last updated 11 December 2026.</p>
 
 <h2>Who we are</h2>
 <p>Inbox Zero Agent is a student project run by its developer (the "data controller" under UK GDPR). Contact: open an issue at <a href="https://github.com/yousofd7/inbox-zero-agent">github.com/yousofd7/inbox-zero-agent</a>.</p>
@@ -12,7 +12,8 @@
 <h2>Summary</h2>
 <ul>
 <li>We read your inbox only when you ask, and only to find tasks, dates and replies.</li>
-<li>We don't keep your emails. There is no email database.</li>
+<li>Each student has their own private account. Nobody else can see your board, timetable or settings.</li>
+<li>We don't keep the full text of your emails. Your board keeps the sender and subject of emails that tasks came from.</li>
 <li>We never send an email unless you review it and press confirm.</li>
 <li>We don't sell your data or use it for advertising.</li>
 </ul>
@@ -33,17 +34,23 @@
 
 <h2>What we store, and for how long</h2>
 <ul>
-<li><strong>Emails, tasks, events and drafted replies:</strong> not stored. They live in your browser tab and are gone when you close it or press Reset.</li>
-<li><strong>Gmail and Outlook connections:</strong> in server memory only, as described above.</li>
+<li><strong>Your account:</strong> your email address, first name (if you give it) and a scrambled (hashed) version of your password. We can't see your password.</li>
+<li><strong>Your board:</strong> tasks, events, flags, drafted replies and the briefing, plus the sender, subject and date of the emails they came from, so you see the same board on your phone and laptop. Not the full email text.</li>
+<li><strong>Your timetable:</strong> if you add one, the calendar link or file you gave and the upcoming events in it.</li>
+<li><strong>Morning summary (only if you turn it on):</strong> your WhatsApp number and CallMeBot key, and, if you choose "Use my connected Gmail/Outlook", your Gmail app password or Outlook sign-in token, <em>encrypted</em>, so the app can check new email each morning. Press "Forget it" in Settings to delete it. The summary is sent to you by WhatsApp through CallMeBot, put into your own Gmail inbox, or emailed through our email provider (Brevo or Resend) if the app has one.</li>
+<li><strong>Google Calendar (only if you connect it):</strong> an encrypted token that lets the app add events you approve to your calendar. It can't read or delete your other events' details beyond what Google's "calendar events" permission allows, and we only ever add events you approved. Disconnect it in Settings at any time.</li>
+<li><strong>Outlook Calendar:</strong> if you connect Outlook, Microsoft asks you to allow reading your mail and adding calendar events. We only add events you approve.</li>
+<li><strong>How long:</strong> until you delete it or your account. <em>Settings → Delete account</em> removes everything straight away.</li>
+<li><strong>Gmail and Outlook connections you don't save:</strong> in server memory only, as described above.</li>
 <li id="waitlist"><strong>Waitlist:</strong> if you join, we keep your email address and the date you joined, only to email you about the launch. You can ask us to remove it at any time. We keep it until launch or until you ask, whichever comes first.</li>
-<li><strong>Your browser:</strong> a session cookie and a login cookie keep you signed in to the demo. Local storage keeps your display settings (large text, simple mode) and whether you've seen the storage notice. We use no advertising or tracking cookies.</li>
+<li><strong>Your browser:</strong> a session cookie and a sign-in cookie (lasting 30 days) keep you signed in. Local storage keeps your display settings (large text, simple mode) and whether you've seen the storage notice. We use no advertising or tracking cookies.</li>
 </ul>
 
 <h2>Who else is involved</h2>
-<p>We use these service providers: <strong>Render</strong> (hosting), <strong>Anthropic</strong> (AI processing), <strong>Google</strong> (Gmail and, if set up, the waitlist sheet) and <strong>Microsoft</strong> (Outlook, if you connect it). Some of them may process data outside the UK under their own safeguards.</p>
+<p>We use these service providers: <strong>Render</strong> (hosting), <strong>Neon</strong> (database, if used), <strong>Anthropic</strong> (AI processing, when switched on), <strong>Google</strong> (Gmail, Google Calendar and, if set up, the waitlist sheet), <strong>Microsoft</strong> (Outlook, if you connect it), <strong>CallMeBot</strong> (WhatsApp summaries, if you turn them on) and <strong>Brevo or Resend</strong> (summary emails, if used). Some of them may process data outside the UK under their own safeguards.</p>
 
 <h2>Sending email and WhatsApp</h2>
-<p>A drafted reply is only sent, or saved to your Gmail Drafts, after you review it and press confirm. "Send to WhatsApp" just opens WhatsApp with your briefing typed in; you choose who gets it and press send yourself.</p>
+<p>A drafted reply is only sent, or saved to your Gmail Drafts, after you review it and press confirm. "Send to WhatsApp" just opens WhatsApp with your briefing typed in; you choose who gets it and press send yourself. The morning summary is only ever sent to you, and only if you turn it on.</p>
 
 <h2>Your rights</h2>
 <p>Under UK GDPR you can ask to see, correct or delete your data, and object to how we use it. Contact us using the link above. If you're unhappy with our answer, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk">ico.org.uk</a>.</p>

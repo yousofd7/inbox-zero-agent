@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="description" content="Inbox Zero Agent reads a student's email and turns it into a to-do list, a calendar, study plans and draft replies. You approve everything." />
+  <title>Inbox Zero Agent: your inbox, sorted for student life</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <style>
+    *{box-sizing:border-box}
+    :root{--ink:#1e1b4b;--muted:#5b6478;--accent:#5b5bd6;--soft:#eef2ff;--line:#e5e7ef}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+    a{color:var(--accent)}
+    .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+    header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+    header .wrap{display:flex;align-items:center;gap:12px;height:64px}
+    .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#7c3aed);display:grid;place-items:center;color:#fff}
+    header b{font-size:18px}
+    header nav{margin-left:auto;display:flex;gap:10px;align-items:center}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:700;text-decoration:none;border:1.5px solid var(--line);color:var(--ink);background:#fff;font-size:15px;cursor:pointer;font-family:inherit;min-height:44px}
+    .btn.primary{background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border:0}
+    .hero{background:radial-gradient(1200px 400px at 70% -10%,#e0e7ff,transparent),linear-gradient(180deg,#f5f3ff,#fff);padding:64px 0 40px}
+    .hero h1{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:0 0 16px;letter-spacing:-.02em;max-width:760px}
+    .hero h1 span{background:linear-gradient(135deg,#6366f1,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero p.lead{font-size:clamp(17px,2.2vw,20px);color:var(--muted);max-width:640px;margin:0 0 24px}
+    .cta{display:flex;gap:10px;flex-wrap:wrap}
+    .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--muted);font-size:14px}
+    .trust span::before{content:"✓ ";color:#059669;font-weight:800}
+    section{padding:48px 0}
+    h2{font-size:clamp(24px,3.4vw,32px);margin:0 0 8px;letter-spacing:-.01em}
+    .sub{color:var(--muted);margin:0 0 24px;max-width:680px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    .card{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;box-shadow:0 4px 18px rgba(30,27,75,.05)}
+    .card .ic{font-size:26px;line-height:1}
+    .card h3{margin:10px 0 6px;font-size:17px}
+    .card p{margin:0;color:var(--muted);font-size:15px}
+    .new{display:inline-block;font-size:11px;font-weight:800;background:#fce7f3;color:#9d174d;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+    .steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;list-style:none;padding:0;margin:0}
+    .steps li{counter-increment:s;background:var(--soft);border-radius:16px;padding:18px}
+    .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;margin-bottom:8px}
+    .steps b{display:block;margin-bottom:4px}
+    .pages{display:flex;flex-wrap:wrap;gap:8px}
+    .pages span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
+    .alt{background:#fafaff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+    ul.ticks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+    ul.ticks li{padding-left:28px;position:relative}
+    ul.ticks li::before{content:"✓";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:#d1fae5;color:#047857;font-weight:800;font-size:12px;display:grid;place-items:center}
+    .waitlist{background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;border-radius:20px;padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+    .waitlist h2{color:#fff}.waitlist p{margin:0;opacity:.92}
+    .waitlist form{display:flex;flex-wrap:wrap;gap:8px}
+    .waitlist input[type=email]{flex:1 1 220px;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:0;min-height:44px}
+    .waitlist .btn{background:#fff;color:#4338ca;border:0}
+    .waitlist label{flex-basis:100%;font-size:13.5px;opacity:.95}
+    .waitlist label a{color:#fff}
+    .msg{min-height:1.2em;margin:6px 0 0;font-weight:600}
+    footer{padding:28px 0 40px;color:var(--muted);font-size:14px}
+    footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+    footer nav{display:flex;gap:14px}
+    @media (max-width:760px){.two,.waitlist{grid-template-columns:1fr}.hero{padding:40px 0 28px}header nav .btn:not(.primary){display:none}section{padding:36px 0}}
+    @media (prefers-color-scheme:dark){
+      :root{--ink:#e8eaf6;--muted:#a3abc2;--soft:#1f2050;--line:#2e3254;--accent:#8b93ff}
+      body{background:#0f1020}header{background:rgba(15,16,32,.92)}
+      .hero{background:radial-gradient(1200px 400px at 70% -10%,#272b52,transparent),linear-gradient(180deg,#14162a,#0f1020)}
+      .card,.pages span,.btn{background:#181a2e;color:var(--ink)}.alt{background:#14162a}
+      .btn.primary{color:#fff}.new{background:#3a1530;color:#f9a8d4}ul.ticks li::before{background:#064e3b;color:#6ee7b7}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></span>
+      <b>Inbox Zero Agent</b>
+      <nav><a class="btn" href="/login">Sign in</a><a class="btn primary" href="/signup">Create free account</a></nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="wrap">
+        <h1>Your inbox, sorted for <span>student life</span>.</h1>
+        <p class="lead">Inbox Zero Agent reads your uni and personal email and turns it into a to-do list, a calendar, study plans and ready-to-send replies. It knows about Moodle, timetable changes, group projects, rent and scams. You approve everything.</p>
+        <div class="cta"><a class="btn primary" href="/signup">Create free account</a><a class="btn" href="/login">I already have an account</a></div>
+        <div class="trust"><span>Nothing is sent without you</span><span>Your data is private to you</span><span>Works on phone and laptop</span><span>Read aloud, big text and dark mode</span></div>
+      </div>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <h2>What it does</h2>
+        <p class="sub">Big assistants summarise email. This one understands what a student's week actually looks like.</p>
+        <div class="grid">
+          <div class="card"><div class="ic">📥</div><h3>Email to tasks and calendar</h3><p>Deadlines, meetings and timetable changes become tasks and events. Clashes with your lectures or shifts are spotted, with a reply drafted to move things.</p></div>
+          <div class="card"><div class="ic">🎓</div><h3>Knows uni systems</h3><p>Moodle, Blackboard, Canvas and Turnitin emails, moved lectures and exam timetables are handled properly.</p></div>
+          <div class="card"><div class="ic">📚</div><h3>Study planner <span class="new">NEW</span></h3><p>Suggests study sessions in the free gaps of your timetable before each deadline, like "about 3 hours a week until Friday".</p></div>
+          <div class="card"><div class="ic">👥</div><h3>Group project helper <span class="new">NEW</span></h3><p>Shows who's doing what, spots the teammate who's gone quiet, and drafts a kind check-in.</p></div>
+          <div class="card"><div class="ic">💷</div><h3>Money and scam radar <span class="new">NEW</span></h3><p>Rent, loan and bill dates in one place. Fake Student Finance, rent and job scams are flagged.</p></div>
+          <div class="card"><div class="ic">✍️</div><h3>Email writer <span class="new">NEW</span></h3><p>Ready-made emails for your tutor: ask for help, an extension, an absence note or a reference. Friendly or formal.</p></div>
+          <div class="card"><div class="ic">🕒</div><h3>Part-time job helper <span class="new">NEW</span></h3><p>Shifts from your rota go into your calendar, with hours and pay, and a warning when work clashes with lectures.</p></div>
+          <div class="card"><div class="ic">📈</div><h3>"Am I falling behind?"</h3><p>A simple weekly score of what's done, coming up and overdue, with a gentle nudge.</p></div>
+          <div class="card"><div class="ic">💗</div><h3>Wellbeing check</h3><p>When your week is overloaded, it suggests what to do first, drafts an extension request, and points to support.</p></div>
+          <div class="card"><div class="ic">🔕</div><h3>Exam season mode</h3><p>Mutes non-urgent emails during exams and sends one short summary instead.</p></div>
+          <div class="card"><div class="ic">☀️</div><h3>Morning summary</h3><p>Your classes, deadlines and anything new, by email or WhatsApp, every morning.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="alt">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <p class="sub">Three steps, about two minutes.</p>
+        <ol class="steps">
+          <li><b>Connect your email</b>Gmail or Outlook, or try the sample inbox first. Add your uni timetable link so clashes are spotted.</li>
+          <li><b>Press Process inbox</b>Watch the agent read each email, check your calendar and build your plan, live.</li>
+          <li><b>Approve what you want</b>Keep the tasks and events you like, add them to Google or Outlook Calendar in one tap, and send the replies yourself.</li>
+        </ol>
+        <h3 style="margin:28px 0 10px">Everything has its own page</h3>
+        <div class="pages"><span>☀️ Home</span><span>📥 Inbox</span><span>✅ Tasks</span><span>📅 Calendar</span><span>📚 Study</span><span>💷 Work and money</span><span>✉️ Replies</span><span>⚙️ Settings</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap two">
+        <div>
+          <h2>You stay in control</h2>
+          <ul class="ticks">
+            <li>Everything the agent finds is a suggestion until you approve it.</li>
+            <li>Replies are drafts. Nothing is ever sent without you pressing send.</li>
+            <li>Emails that try to trick the agent are flagged, not followed.</li>
+            <li>Each student has a private account. You can delete it any time.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Made for everyone</h2>
+          <ul class="ticks">
+            <li>Read aloud with a female or male voice, at your speed.</li>
+            <li>Text size from 85% to 200%, plus dark mode.</li>
+            <li>Simple mode with five calm layouts, including Easy read.</li>
+            <li>Add it to your phone's home screen and use it like an app.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="waitlist">
+          <div>
+            <h2>Want it for your own inbox?</h2>
+            <p>Join the waitlist and we'll tell you when it launches.</p>
+          </div>
+          <div>
+            <form id="waitlistForm">
+              <input id="waitlistEmail" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email address" />
+              <button type="submit" class="btn" id="waitlistBtn">Join the waitlist</button>
+              <label><input type="checkbox" id="waitlistConsent" required /> Email me about the launch. I can unsubscribe any time. <a href="/privacy.html#waitlist">Privacy</a></label>
+            </form>
+            <p id="waitlistMsg" class="msg" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>&copy; 2026 Inbox Zero Agent · Prototype</span>
+      <nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/login">Sign in</a></nav>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      var f = document.getElementById("waitlistForm"), m = document.getElementById("waitlistMsg");
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var b = document.getElementById("waitlistBtn");
+        b.disabled = true;
+        fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: document.getElementById("waitlistEmail").value, consent: document.getElementById("waitlistConsent").checked }) })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) { m.textContent = x.ok ? "Thanks, you're on the list! We'll email you when it launches." : (x.d.error || "Something went wrong."); if (x.ok) f.reset(); })
+          .catch(function () { m.textContent = "Couldn't reach the server. Please try again."; })
+          .finally(function () { b.disabled = false; });
+      });
+    })();
+  </script>
+</body>
+</html>

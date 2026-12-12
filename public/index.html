@@ -2,10 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Inbox Zero" />
   <title>Inbox Zero Agent</title>
   <link rel="stylesheet" href="/styles.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%235b5bd6'/><path d='M22 52h18l6 10h8l6-10h18M30 30h40l10 22v16a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V52z' fill='none' stroke='white' stroke-width='7' stroke-linejoin='round'/></svg>" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
 </head>
 <body>
   <header class="topbar">
@@ -18,9 +24,20 @@
     </div>
     <div class="controls">
       <div class="a11y" role="group" aria-label="Accessibility">
-        <button id="speakBtn" class="a11y-btn" aria-pressed="false" aria-label="Read aloud">Read aloud</button>
-        <button id="largeBtn" class="a11y-btn" aria-pressed="false" aria-label="Large text and high contrast">Large text</button>
-        <button id="simpleBtn" class="a11y-btn" aria-pressed="false" aria-label="Simple mode">Simple mode</button>
+        <div class="a11y-split">
+          <button id="speakBtn" class="a11y-btn" aria-pressed="false">Read aloud</button>
+          <button id="voiceBtn" class="a11y-btn caret" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a voice and speed" title="Choose a voice"></button>
+        </div>
+        <div class="a11y-stepper" role="group" aria-label="Text size">
+          <button id="textDown" class="a11y-btn" aria-label="Make text smaller" title="Smaller text"></button>
+          <span id="textSizeLabel" class="text-size-label" aria-live="polite">100%</span>
+          <button id="textUp" class="a11y-btn" aria-label="Make text bigger" title="Bigger text"></button>
+        </div>
+        <div class="a11y-split">
+          <button id="simpleBtn" class="a11y-btn" aria-pressed="false">Simple mode</button>
+          <button id="layoutBtn" class="a11y-btn caret" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a simple-mode layout" title="Choose a layout"></button>
+        </div>
+        <button id="themeBtn" class="a11y-btn icon-only" aria-label="Dark mode" aria-pressed="false" title="Dark mode"></button>
       </div>
       <span id="modeBadge" class="badge">…</span>
       <label class="select-wrap" id="modelWrap" title="Claude model">
@@ -30,104 +47,147 @@
         <input type="checkbox" id="forceMock" /> Mock
       </label>
       <button id="processBtn" class="primary" aria-label="Process inbox">Process inbox</button>
+      <button id="accountBtn" class="account-btn" aria-label="Settings and account" title="Settings and account"></button>
     </div>
   </header>
+  <div id="banner" class="banner hidden" role="status"></div>
 
-  <main class="layout">
-    <!-- Inbox -->
-    <section class="panel inbox">
-      <div class="panel-head">
-        <h2>Inbox <span id="inboxCount" class="count"></span></h2>
-        <div class="head-actions">
-          <button id="selectAllBtn" class="ghost small">Select all</button>
-          <button id="addEmailBtn" class="ghost small">+ Paste email</button>
+  <div class="app">
+    <nav class="side-nav" id="sideNav" aria-label="Pages">
+      <a href="#/home" data-page="home"><span class="nv-ic" data-ic="sun"></span><span class="nv-label">Home</span></a>
+      <a href="#/inbox" data-page="inbox"><span class="nv-ic" data-ic="inbox"></span><span class="nv-label">Inbox</span><b class="nv-badge" id="navInbox"></b></a>
+      <a href="#/tasks" data-page="tasks"><span class="nv-ic" data-ic="checkSquare"></span><span class="nv-label">Tasks</span><b class="nv-badge" id="planBadge"></b></a>
+      <a href="#/calendar" data-page="calendar"><span class="nv-ic" data-ic="calendar"></span><span class="nv-label">Calendar</span></a>
+      <a href="#/study" data-page="study"><span class="nv-ic" data-ic="book"></span><span class="nv-label">Study</span><b class="nv-badge alert" id="weekAlert"></b></a>
+      <a href="#/money" data-page="money"><span class="nv-ic" data-ic="wallet"></span><span class="nv-label">Work and money</span><b class="nv-badge alert" id="navMoney"></b></a>
+      <a href="#/replies" data-page="replies"><span class="nv-ic" data-ic="mail"></span><span class="nv-label">Replies</span><b class="nv-badge" id="repliesCount"></b></a>
+      <a href="#/settings" data-page="settings"><span class="nv-ic" data-ic="settings"></span><span class="nv-label">Settings</span></a>
+      <div class="nav-foot"><a href="/welcome">About</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div>
+    </nav>
+
+    <main class="pages" id="pages">
+      <!-- Home -->
+      <section class="page" data-page="home" aria-labelledby="h-home">
+        <div class="page-head"><div><h2 id="h-home">Today</h2><p class="page-sub" id="homeDate"></p></div></div>
+        <div id="home-main"></div>
+        <div class="home-brief panel-card"><div class="card-head"><h3>Your briefing</h3></div><div id="tab-briefing" class="tab-body"></div></div>
+      </section>
+
+      <!-- Inbox + agent -->
+      <section class="page" data-page="inbox" aria-labelledby="h-inbox">
+        <div class="page-head"><div><h2 id="h-inbox">Inbox</h2><p class="page-sub">Connect your email, choose what to process, and watch the agent work.</p></div></div>
+        <div class="inbox-layout">
+          <section class="panel inbox">
+            <div class="panel-head">
+              <h2>Emails <span id="inboxCount" class="count"></span></h2>
+              <div class="head-actions">
+                <button id="selectAllBtn" class="ghost small">Select all</button>
+                <button id="addEmailBtn" class="ghost small">+ Paste email</button>
+              </div>
+            </div>
+            <div class="source-bar">
+              <button id="gmailBtn" class="small brand-gmail">Connect Gmail</button>
+              <button id="outlookBtn" class="small brand-outlook">Connect Outlook</button>
+              <button id="uploadBtn" class="small ghost" title="Upload emails saved as .eml (or .txt) files">.eml files</button>
+              <button id="sampleBtn" class="small ghost" title="Load the demo inbox">Sample</button>
+              <label class="load-count" title="How many of your newest emails to load from Gmail or Outlook">Load <select id="loadCount"></select> emails</label>
+              <input type="file" id="fileInput" accept=".eml,.txt,message/rfc822,text/plain" multiple hidden />
+            </div>
+            <div id="sourceInfo" class="source-info hidden"></div>
+            <ul id="emailList" class="email-list"></ul>
+            <div id="dropHint" class="drop-hint">Drop .eml files here</div>
+          </section>
+          <section class="panel activity">
+            <div class="panel-head">
+              <h2>Agent activity</h2>
+              <span id="statusText" class="status">Idle</span>
+            </div>
+            <div class="stats">
+              <div class="stat"><b id="statTasks">0</b><span>tasks</span></div>
+              <div class="stat"><b id="statEvents">0</b><span>events</span></div>
+              <div class="stat"><b id="statDrafts">0</b><span>replies</span></div>
+              <div class="stat"><b id="statFlags">0</b><span>flags</span></div>
+              <div class="stat"><b id="statTools">0</b><span>tool calls</span></div>
+              <div class="stat"><b id="statTime">–</b><span>seconds</span></div>
+            </div>
+            <ol id="log" class="log">
+              <li class="log-empty">Select emails and press <b>Process inbox</b>. You'll see each step the agent takes: reading, checking your calendar, creating tasks and flagging anything fishy.</li>
+            </ol>
+          </section>
         </div>
-      </div>
-      <div class="source-bar">
-        <button id="gmailBtn" class="small brand-gmail">Connect Gmail</button>
-        <button id="outlookBtn" class="small brand-outlook">Connect Outlook</button>
-        <button id="uploadBtn" class="small ghost" title="Upload emails saved as .eml (or .txt) files">.eml files</button>
-        <button id="sampleBtn" class="small ghost" title="Load the demo inbox">Sample</button>
-        <input type="file" id="fileInput" accept=".eml,.txt,message/rfc822,text/plain" multiple hidden />
-      </div>
-      <div id="sourceInfo" class="source-info hidden"></div>
-      <ul id="emailList" class="email-list"></ul>
-      <div id="dropHint" class="drop-hint">Drop .eml files here</div>
-    </section>
+      </section>
 
-    <!-- Agent activity -->
-    <section class="panel activity">
-      <div class="panel-head">
-        <h2>Agent activity</h2>
-        <span id="statusText" class="status">Idle</span>
-      </div>
-      <div class="stats">
-        <div class="stat"><b id="statTasks">0</b><span>tasks</span></div>
-        <div class="stat"><b id="statEvents">0</b><span>events</span></div>
-        <div class="stat"><b id="statDrafts">0</b><span>replies</span></div>
-        <div class="stat"><b id="statFlags">0</b><span>flags</span></div>
-        <div class="stat"><b id="statTools">0</b><span>tool calls</span></div>
-        <div class="stat"><b id="statTime">–</b><span>seconds</span></div>
-      </div>
-      <ol id="log" class="log">
-        <li class="log-empty">Select emails and press <b>Process inbox</b>. You'll see each step the agent takes: reading, checking your calendar, creating tasks and flagging anything fishy.</li>
-      </ol>
-    </section>
+      <!-- Tasks -->
+      <section class="page" data-page="tasks" aria-labelledby="h-tasks">
+        <div class="page-head"><div><h2 id="h-tasks">Tasks</h2><p class="page-sub">Everything the agent found. Approve what you want to keep.</p></div></div>
+        <div class="panel-card results">
+          <div class="filter-bar" id="taskFilters" role="group" aria-label="Filter tasks"></div>
+          <div class="export-bar">
+            <button id="approveAllBtn" class="small approve" disabled>Approve all</button>
+            <button id="gcalAllBtn" class="small cal-google hidden" disabled></button>
+            <button id="ocalAllBtn" class="small cal-outlook hidden" disabled></button>
+            <button id="icsAllBtn" class="small" disabled>.ics</button>
+            <button id="copyMdBtn" class="ghost small" disabled title="Copy approved tasks as a Markdown checklist">Copy list</button>
+            <label class="toggle small-text" title="Add task deadlines to the .ics file"><input type="checkbox" id="icsIncludeTasks" checked /> deadlines</label>
+          </div>
+          <div id="tab-board" class="tab-body"></div>
+        </div>
+      </section>
 
-    <!-- Results -->
-    <section class="panel results">
-      <div class="tabs">
-        <button class="tab active" data-tab="board">To-do</button>
-        <button class="tab" data-tab="calendar">Calendar</button>
-        <button class="tab" data-tab="replies">Replies <span id="repliesCount" class="tab-count"></span></button>
-        <button class="tab" data-tab="briefing">Briefing</button>
-      </div>
-      <div class="export-bar">
-        <button id="approveAllBtn" class="small approve" disabled>Approve all</button>
-        <button id="icsAllBtn" class="small" disabled>.ics</button>
-        <button id="copyMdBtn" class="ghost small" disabled title="Copy approved tasks as a Markdown checklist">Copy list</button>
-        <label class="toggle small-text" title="Add task deadlines to the .ics file"><input type="checkbox" id="icsIncludeTasks" checked /> deadlines</label>
-      </div>
-      <div id="tab-board" class="tab-body"></div>
-      <div id="tab-calendar" class="tab-body hidden"></div>
-      <div id="tab-replies" class="tab-body hidden"></div>
-      <div id="tab-briefing" class="tab-body hidden"></div>
-    </section>
-  </main>
-  <section class="waitlist" id="waitlist">
-    <div>
-      <h2>Want Inbox Zero Agent for your own inbox?</h2>
-      <p>Join the waitlist and we'll tell you when it launches.</p>
-    </div>
-    <form id="waitlistForm">
-      <label for="waitlistEmail" class="sr-only">Email address</label>
-      <input id="waitlistEmail" type="email" required placeholder="you@example.com" autocomplete="email" />
-      <button type="submit" class="btn primary" id="waitlistBtn">Join the waitlist</button>
-      <label class="waitlist-consent"><input type="checkbox" id="waitlistConsent" required /> Email me about the launch. I can unsubscribe any time. <a href="/privacy.html#waitlist">Privacy</a></label>
-    </form>
-    <p id="waitlistMsg" class="waitlist-msg" role="status"></p>
-  </section>
-  <footer class="site-foot">
-    <span>&copy; 2026 Inbox Zero Agent &middot; Prototype</span>
-    <nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://github.com/yousofd7/inbox-zero-agent" target="_blank" rel="noopener">Contact</a></nav>
-  </footer>
+      <!-- Calendar -->
+      <section class="page" data-page="calendar" aria-labelledby="h-cal">
+        <div class="page-head"><div><h2 id="h-cal">Calendar</h2><p class="page-sub">Classes, events, deadlines and study sessions.</p></div></div>
+        <div class="panel-card"><div id="weekView" class="week-view"></div></div>
+        <div class="panel-card"><div class="card-head"><h3>Coming up</h3><span class="muted">Approve new events here</span></div><div id="tab-calendar" class="tab-body"></div></div>
+      </section>
+
+      <!-- Study -->
+      <section class="page" data-page="study" aria-labelledby="h-study">
+        <div class="page-head"><div><h2 id="h-study">Study</h2><p class="page-sub">Study planner, group projects and exam season mode.</p></div></div>
+        <div id="tab-study" class="cards"></div>
+      </section>
+
+      <!-- Work and money -->
+      <section class="page" data-page="money" aria-labelledby="h-money">
+        <div class="page-head"><div><h2 id="h-money">Work and money</h2><p class="page-sub">Shifts and pay, rent and loan dates, and scams aimed at students.</p></div></div>
+        <div id="tab-money" class="cards"></div>
+      </section>
+
+      <!-- Replies -->
+      <section class="page" data-page="replies" aria-labelledby="h-replies">
+        <div class="page-head"><div><h2 id="h-replies">Replies</h2><p class="page-sub">Write a new email from a template, or check the replies the agent drafted. Nothing is sent automatically.</p></div></div>
+        <div id="writer"></div>
+        <div id="tab-replies" class="tab-body cards"></div>
+      </section>
+
+      <!-- Settings -->
+      <section class="page" data-page="settings" aria-labelledby="h-settings">
+        <div class="page-head"><div><h2 id="h-settings">Settings</h2><p class="page-sub">Account, timetable, calendars, morning summary, display and support.</p></div></div>
+        <div class="settings settings-page" id="settingsView"></div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Pages">
+    <a href="#/home" data-page="home"><span class="bn-ic" data-ic="sun"></span><span>Home</span></a>
+    <a href="#/inbox" data-page="inbox"><span class="bn-ic" data-ic="inbox"></span><span>Inbox</span></a>
+    <a href="#/tasks" data-page="tasks"><span class="bn-ic" data-ic="checkSquare"></span><span>Tasks</span><b id="planBadgePhone" class="bn-badge"></b></a>
+    <a href="#/calendar" data-page="calendar"><span class="bn-ic" data-ic="calendar"></span><span>Calendar</span></a>
+    <button type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><span class="bn-ic" data-ic="list"></span><span>More</span><b id="moreBadge" class="bn-badge"></b></button>
+  </nav>
+  <div id="moreMenu" class="more-menu" role="menu" hidden>
+    <a href="#/study" data-page="study" role="menuitem"><span class="nv-ic" data-ic="book"></span> Study</a>
+    <a href="#/money" data-page="money" role="menuitem"><span class="nv-ic" data-ic="wallet"></span> Work and money</a>
+    <a href="#/replies" data-page="replies" role="menuitem"><span class="nv-ic" data-ic="mail"></span> Replies</a>
+    <a href="#/settings" data-page="settings" role="menuitem"><span class="nv-ic" data-ic="settings"></span> Settings</a>
+    <a href="/welcome" role="menuitem"><span class="nv-ic" data-ic="info"></span> About this app</a>
+  </div>
   <div id="storageNote" class="storage-note" hidden>
     <span>We use no tracking cookies. Only a login cookie and your display settings are saved in this browser. <a href="/privacy.html">Privacy</a></span>
     <button type="button" class="btn" id="storageOk">OK</button>
   </div>
   <script>
     (function () {
-      var f = document.getElementById("waitlistForm"), m = document.getElementById("waitlistMsg");
-      f.addEventListener("submit", function (e) {
-        e.preventDefault();
-        var b = document.getElementById("waitlistBtn");
-        b.disabled = true;
-        fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: document.getElementById("waitlistEmail").value, consent: document.getElementById("waitlistConsent").checked }) })
-          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-          .then(function (x) { m.textContent = x.ok ? "Thanks, you're on the list! We'll email you when it launches." : (x.d.error || "Something went wrong."); if (x.ok) f.reset(); })
-          .catch(function () { m.textContent = "Couldn't reach the server. Please try again."; })
-          .finally(function () { b.disabled = false; });
-      });
       var n = document.getElementById("storageNote");
       try { if (!localStorage.getItem("storageNoticeOk")) n.hidden = false; } catch (e) {}
       document.getElementById("storageOk").addEventListener("click", function () { n.hidden = true; try { localStorage.setItem("storageNoticeOk", "1"); } catch (e) {} });
@@ -174,7 +234,7 @@
       <p id="gmailErr" class="err hidden"></p>
       <div class="dialog-actions">
         <button type="button" class="ghost" id="gmailCancel">Cancel</button>
-        <button type="submit" class="primary" id="gmailSubmit">Connect & load 20 emails</button>
+        <button type="submit" class="primary" id="gmailSubmit">Connect & load emails</button>
       </div>
     </form>
   </dialog>
@@ -183,6 +243,23 @@
     <div class="dialog-body" id="outlookView"></div>
   </dialog>
 
+
+  <dialog id="welcomeDialog">
+    <div class="dialog-body welcome">
+      <h3>Welcome! Here's how to get going</h3>
+      <ol class="steps">
+        <li><b>Connect your email</b> (Gmail or Outlook) in the Inbox, or try the sample inbox first.</li>
+        <li><b>Add your timetable</b> in Settings, so clashes with lectures are spotted.</li>
+        <li>Press <b>Process inbox</b>, then <b>approve</b> what you want to keep.</li>
+        <li>Add approved items to <b>Google or Outlook Calendar</b> in one tap.</li>
+        <li>Turn on the <b>morning summary</b> in Settings to get your day by email or WhatsApp.</li>
+      </ol>
+      <p class="muted">Tip: on your phone, use your browser's <b>Add to Home Screen</b> to open it like an app.</p>
+      <div class="dialog-actions"><button type="button" class="primary" id="welcomeOk">Let's go</button></div>
+    </div>
+  </dialog>
+
+  <div id="a11yPop" class="a11y-pop" role="dialog" aria-modal="false" hidden></div>
   <div id="toast" class="toast"></div>
   <script type="module" src="/app.js"></script>
 </body>
