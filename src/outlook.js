@@ -6,7 +6,10 @@
 
 const CLIENT_ID = process.env.MS_CLIENT_ID || "";
 const TENANT = process.env.MS_TENANT || "common"; // work/school and personal Microsoft accounts
-const SCOPES = "Mail.Read User.Read offline_access";
+// Calendars.ReadWrite lets the student add approved items to their Outlook
+// Calendar in one click. Set MS_CALENDAR=off to ask for mail reading only.
+const SCOPES = `Mail.Read User.Read offline_access${process.env.MS_CALENDAR === "off" ? "" : " Calendars.ReadWrite"}`;
+export const outlookCalendarEnabled = () => Boolean(CLIENT_ID) && process.env.MS_CALENDAR !== "off";
 const AUTH = `${process.env.MS_LOGIN_BASE || "https://login.microsoftonline.com"}/${TENANT}/oauth2/v2.0`;
 const GRAPH = process.env.MS_GRAPH_BASE || "https://graph.microsoft.com/v1.0"; // overridable for tests
 
@@ -144,8 +147,9 @@ async function accessToken(session) {
   return session.token.access_token;
 }
 
-async function graph(session, path, headers = {}) {
+async function graph(session, path, headers = {}, init = {}) {
   const res = await fetch(`${GRAPH}${path}`, {
+    ...init,
     headers: { authorization: `Bearer ${await accessToken(session)}`, ...headers },
   });
   const json = await res.json().catch(() => ({}));
@@ -166,8 +170,11 @@ function localIso(dateString) {
 
 // Latest messages from the Inbox, as plain text, in the app's email shape.
 export async function fetchInbox(sid, top = 20) {
-  const session = get(sid);
-  const n = Math.min(Math.max(Number(top) || 20, 1), 50);
+  return inboxFor(get(sid), top);
+}
+
+async function inboxFor(session, top) {
+  const n = Math.min(Math.max(Number(top) || 20, 1), Math.max(10, Number(process.env.MAX_EMAILS) || 200));
   const q = `$top=${n}&$orderby=receivedDateTime desc&$select=id,subject,from,receivedDateTime,body,bodyPreview`;
   const json = await graph(session, `/me/mailFolders/inbox/messages?${q}`, { Prefer: 'outlook.body-content-type="text"' });
   return (json.value || []).map((m, i) => {
@@ -192,4 +199,35 @@ export function disconnectOutlook(sid) {
   const session = sessions.get(sid);
   if (session) stopPolling(session);
   sessions.delete(sid);
+}
+
+// ---------------------------------------------------------------- calendar + morning summary
+
+export async function addToOutlook(sid, entries, bodyFor) {
+  const session = get(sid);
+  if (session.state !== "connected") throw new Error("Connect Outlook first.");
+  const results = [];
+  for (const e of entries.slice(0, 50)) {
+    try {
+      const ev = await graph(session, "/me/events", { "content-type": "application/json" }, { method: "POST", body: JSON.stringify(bodyFor(e)) });
+      results.push({ id: e.id, ok: true, link: ev.webLink });
+    } catch (err) {
+      const msg = /denied|forbidden|scope|Authorization/i.test(err.message) ? "Outlook didn't give calendar permission. Disconnect Outlook, connect again and accept." : err.message;
+      results.push({ id: e.id, ok: false, error: msg });
+    }
+  }
+  return results;
+}
+
+// The renewable sign-in token, so the morning summary can read the inbox
+// while the student is away. Only saved (encrypted) if they turn that on.
+export function outlookRefreshToken(sid) {
+  const s = sessions.get(sid);
+  return s?.state === "connected" ? s.token?.refresh_token || null : null;
+}
+
+export async function fetchInboxWithRefreshToken(refreshToken, top = 30) {
+  const session = { state: "connected", token: { refresh_token: refreshToken, expires_at: 0 } };
+  const emails = await inboxFor(session, top);
+  return { emails, refreshToken: session.token?.refresh_token || refreshToken };
 }

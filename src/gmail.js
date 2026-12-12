@@ -16,7 +16,8 @@ const SECURE = process.env.GMAIL_IMAP_SECURE !== "false"; // tests only
 // deployment one visitor can never read another visitor's mailbox.
 // GMAIL_USER / GMAIL_APP_PASSWORD env vars are a local-only convenience and
 // are ignored when the app is public (APP_PASSWORD set).
-const PUBLIC = Boolean(process.env.APP_PASSWORD);
+// With student accounts, only use them on your own computer (never on Render).
+const PUBLIC = Boolean(process.env.APP_PASSWORD || process.env.RENDER || process.env.DATABASE_URL);
 const envCreds = () =>
   PUBLIC ? { user: "", pass: "" } : { user: process.env.GMAIL_USER || "", pass: (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "") };
 const sessions = new Map(); // sid -> { user, pass, connected, lastError, touched }
@@ -140,7 +141,11 @@ function checkToken(s) {
 async function fetchGmailApi(s, n) {
   checkToken(s);
   const list = await gapi(s.token, `/gmail/v1/users/me/messages?labelIds=INBOX&maxResults=${n}`);
-  const msgs = await Promise.all((list.messages || []).map((m) => gapi(s.token, `/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=raw`).catch(() => null)));
+  const ids = list.messages || [];
+  const msgs = [];
+  for (let i = 0; i < ids.length; i += 10) {
+    msgs.push(...(await Promise.all(ids.slice(i, i + 10).map((m) => gapi(s.token, `/gmail/v1/users/me/messages/${encodeURIComponent(m.id)}?format=raw`).catch(() => null)))));
+  }
   const out = [];
   for (const m of msgs) {
     if (!m?.raw) continue;
@@ -195,9 +200,11 @@ const finish = (emails) => {
   return emails.map((e, i) => ({ id: `g${String(i + 1).padStart(2, "0")}`, ...e }));
 };
 
+export const MAX_EMAILS = Math.max(10, Number(process.env.MAX_EMAILS) || 200);
+
 export async function fetchGmail(sid, top = 20) {
   const creds = get(sid);
-  const n = Math.min(Math.max(Number(top) || 20, 1), 50);
+  const n = Math.min(Math.max(Number(top) || 20, 1), MAX_EMAILS);
   if (creds.token) {
     try {
       const emails = await fetchGmailApi(creds, n);
@@ -211,11 +218,24 @@ export async function fetchGmail(sid, top = 20) {
     }
   }
   if (!creds.user || !creds.pass) throw new Error("Gmail isn't set up. Enter your Gmail address and app password.");
+  try {
+    const emails = await imapFetch(creds, n);
+    creds.connected = true;
+    creds.lastError = null;
+    return finish(emails);
+  } catch (err) {
+    creds.connected = false;
+    creds.lastError = friendly(err);
+    throw new Error(creds.lastError);
+  }
+}
+
+async function imapFetch({ user, pass }, n) {
   const client = new ImapFlow({
     host: HOST,
     port: PORT,
     secure: SECURE,
-    auth: { user: creds.user, pass: creds.pass },
+    auth: { user, pass },
     logger: false, // never log protocol traffic (it would include credentials)
   });
   const emails = [];
@@ -236,15 +256,44 @@ export async function fetchGmail(sid, top = 20) {
       lock.release();
     }
     await client.logout();
-    creds.connected = true;
-    creds.lastError = null;
   } catch (err) {
-    creds.connected = false;
-    creds.lastError = friendly(err);
     try { client.close(); } catch {}
-    throw new Error(creds.lastError);
+    throw err;
   }
-  return finish(emails);
+  return emails;
+}
+
+// ---------------------------------------------------------------- morning summary helpers
+// The app-password login of a connected session, so a student can choose to
+// save it (encrypted) for the morning summary. Google sign-in tokens last only
+// an hour, so they can't be used for that.
+export function gmailSavedCreds(sid) {
+  const s = sessions.get(sid);
+  return s && s.connected && s.pass && !s.token ? { user: s.user, pass: s.pass } : null;
+}
+
+export async function fetchGmailWith(creds, top = 30) {
+  try {
+    return finish(await imapFetch(creds, Math.min(Math.max(Number(top) || 30, 1), 50)));
+  } catch (err) {
+    throw new Error(friendly(err));
+  }
+}
+
+// Put a message straight into the student's own Gmail inbox (IMAP, port 993,
+// which works on Render's free plan). Used to deliver the morning summary
+// without any email-sending service.
+export async function deliverToOwnInbox(creds, { subject, text, html }) {
+  const built = await nodemailer.createTransport({ streamTransport: true, buffer: true }).sendMail({ from: `Inbox Zero Agent <${creds.user}>`, to: creds.user, subject, text, html });
+  const client = new ImapFlow({ host: HOST, port: PORT, secure: SECURE, auth: { user: creds.user, pass: creds.pass }, logger: false });
+  try {
+    await client.connect();
+    await client.append("INBOX", built.message, [], new Date());
+    await client.logout();
+  } catch (err) {
+    try { client.close(); } catch {}
+    throw new Error(friendly(err));
+  }
 }
 
 // ---------------------------------------------------------------- sending
