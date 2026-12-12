@@ -14,11 +14,53 @@ Claude does not just summarise. It **acts through tools**: it creates tasks, che
 
 ## Accessibility
 
-Three buttons sit in the header, and the app remembers your choices:
+The header has accessibility controls, and the app remembers your choices on that device. Everything is also in **Settings → Display**.
 
-- **Read aloud** speaks the briefing, or your top tasks if there's no briefing yet. Each task and the Briefing tab also have their own speaker button. Click again to stop. It uses the browser's built-in voice, so there's nothing to install.
-- **Large text** turns on bigger fonts, stronger contrast, thicker outlines and larger buttons.
-- **Simple mode** hides the inbox and the agent log and shows one calm list: *Here's what you need to do today*, with big Approve / Reject buttons and a **Read my day** button.
+- **Read aloud** speaks the briefing, or your top tasks if there's no briefing yet. Each task also has its own speaker button. The small arrow next to it offers a **female voice** and a **male voice** and a speed (Slow, Normal, Fast). Picking a voice starts reading your briefing straight away.
+  - The voices come from your device and browser, so the names differ between computers and phones. On Windows you'll usually get Zira or Hazel (female) and David or Mark (male). Microsoft Edge adds more natural-sounding voices. More voices can be added in Windows Settings → Time & language → Speech.
+  - If a device has no voice of one kind, the app uses another voice with a higher or lower pitch and says so.
+- **Text size** has down and up arrows with seven steps, from 85% to 200%. Keyboard shortcut: Ctrl+Alt+plus / Ctrl+Alt+minus (Cmd+Alt on a Mac).
+- **Dark mode** (moon button): Auto follows your device, or choose Light or Dark.
+- **Simple mode** hides the inbox and the agent log. The arrow next to it picks one of five layouts:
+  - *Today list*: one calm list with big Approve / Reject buttons.
+  - *One at a time*: a single big card, with Next and Back.
+  - *My day timeline*: today's events and deadlines in time order.
+  - *Big tiles*: large colourful cards, easy to tap.
+  - *Easy read*: short plain sentences, extra spacing, and a Read button on each item.
+
+## Pages
+
+The app is split into pages. On a laptop there's a menu down the left side; on a phone the menu sits along the bottom (Home, Inbox, Tasks, Calendar, and More for the rest).
+
+- **Home (Today):** quick numbers, today's classes and deadlines, the "Am I falling behind?" score, the wellbeing check when the week is heavy, and your briefing.
+- **Inbox:** connect Gmail or Outlook, load emails and press Process inbox. Agent activity shows here while it works.
+- **Tasks:** your to-do list with filters (Coursework, Exams, Group projects, Clashes, Money and more), plus Approve all and calendar export.
+- **Calendar:** a week view (Monday to Sunday) with classes, events, deadlines and study sessions, and a list below to approve new events.
+- **Study:** study planner, group projects and exam season mode.
+- **Work and money:** your part-time shifts (hours, pay, clashes with lectures, a Student visa 20-hour warning), job interviews, rent, loan and bill dates, and the scam radar.
+- **Replies:** all drafted emails, ready to edit, copy or send yourself, plus the email writer.
+- **Settings:** account, timetable, calendars, morning summary, voices, text size, layouts, dark mode and support links.
+
+New visitors who aren't signed in see a **welcome page** (`/welcome`) that explains the app, with sign-up and the waitlist.
+
+## Student features
+
+The student features (on the Home, Study and Work and money pages) work with Claude on or off (in Rules mode it uses built-in rules, so check what it finds).
+
+- **Study planner.** For each essay, report, presentation or exam at least two days away, it suggests study sessions in the free gaps of your calendar and timetable, spread out before the deadline ("about 3 hours a week until Friday 25 December"). Use − and + to change the hours, then **Add sessions to my calendar**. They then have Google and Outlook buttons in the Calendar tab and go into the .ics file.
+- **Am I falling behind?** A simple score for the week: done, coming up in the next 7 days, and overdue, with a gentle nudge and a small chart of recent weeks. Tick tasks off to keep it up to date.
+- **Group projects.** Spots emails that split up group work, shows who's doing what and the deadline, and marks anyone who's gone quiet. One tap drafts a kind check-in to them (it's in Replies, nothing is sent automatically).
+- **Money and scam radar.** Rent, student loan instalments, bills and wages from your emails, with dates and totals for the next 30 days. Scams aimed at students (fake Student Finance, rent deposit scams, "use your bank account" jobs) are flagged with what kind they are.
+- **Feeling the pressure?** When the next week is overloaded (lots of deadlines, several urgent ones, or things overdue) a card suggests what to do first, drafts an **extension request** for coursework, and lists support: your uni's own wellbeing page (paste the link once), Student Space, Samaritans (116 123) and Shout (text 85258). These are UK services.
+- **Exam season mode.** When an exam timetable arrives, it offers to turn on exam mode until your last exam. Non-urgent tasks and FYI emails are tucked into a "Muted during exams" list, the Briefing shows a short version, and the morning summary sends only the essentials.
+- **Email writer.** On the Replies page, pick a ready-made email (ask a tutor for help, extension request, absence note, book a meeting, ask for feedback, ask for a reference, swap a shift, time off for exams), fill in a few boxes and choose Friendly or Formal. Then add it to Replies, copy it, or open it in your email app. With Claude on, **Polish with Claude** tidies the wording. Nothing is sent for you.
+- **Part-time job helper.** When your manager emails a rota, each shift goes into your calendar as "Shift: <workplace>". If a shift clashes with a lecture or exam you get a task and a drafted swap request. The Work and money page shows your hours and estimated pay for this week and next (type your hourly pay once), warns you over 20 hours a week if you tick "I'm on a Student visa", and lists job interviews and trial shifts.
+
+Rules mode is simpler than Claude: it finds group splits written like "Chloe: research", rota shifts written with a full date and time like "Monday 14 December: 10:00-14:00", amounts written like "£520", and common scam wording. Claude handles messier emails better.
+
+## How many emails
+
+Next to the Gmail and Outlook buttons, **Load … emails** picks how many of your newest emails to load: 20, 50, 100 or 200 (default 50). All of them can be processed in one go. In Rules mode 200 emails take about 30 to 60 seconds. With Claude turned on, more emails cost more and take longer, because every email is read by the model. The top limit can be changed with the `MAX_EMAILS` setting.
 
 ## Quick start
 
@@ -116,6 +158,7 @@ Without this, students still get a *Google* button on each approved item that op
 | `APP_PASSWORD` | Optional | Class code needed to create an account |
 | `CRON_SECRET` | For morning summaries | Secret in the cron-job.org link |
 | `SECRET_KEY` | Optional | Encrypts saved logins. If unset, a key is created and kept in the database. If you set it, never change it |
+| `MAX_EMAILS` | Optional | Most emails that can be loaded and processed at once (default 200) |
 | `PUBLIC_URL` | Optional | Your app's link, shown in summaries (Render fills `RENDER_EXTERNAL_URL` itself) |
 | `BREVO_API_KEY` or `RESEND_API_KEY`, plus `MAIL_FROM` | Optional | Sends summary emails to students who didn't save Gmail |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Sign in with Google (Gmail) and one-tap Google Calendar |
@@ -358,6 +401,14 @@ src/notify.js           WhatsApp (CallMeBot) and email (Brevo/Resend) delivery
 public/index.html       UI shell
 public/app.js           UI logic (inbox, live log, board, calendar, briefing)
 public/student.js       accounts, settings, phone navigation, calendar buttons
+public/a11y.js          read-aloud voices, text size, dark mode, saved display choices
+public/layouts.js       the four extra simple-mode layouts
+public/nav.js           pages and menus (side menu, bottom menu, More)
+public/week.js          Home, Study and Work and money pages: planner, score, group projects, shifts, money, wellbeing, exam mode
+public/writer.js        email writer templates on the Replies page
+public/weekview.js      the Calendar week view
+public/welcome.html     welcome page for new visitors
+src/life.js             rules for student scams, money dates and group projects
 public/manifest.webmanifest, icon*.png   "Add to Home Screen" app icon
 public/ics.js           .ics writer
 public/eml.js           .eml file parser for drag-and-drop

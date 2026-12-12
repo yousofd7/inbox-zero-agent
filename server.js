@@ -8,8 +8,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSampleInbox } from "./src/sample-emails.js";
-import { runLive, runMock } from "./src/agent.js";
-import { gmailStatus, setGmailCredentials, fetchGmail, disconnectGmail, sendViaGmail, gmailSavedCreds, SMTP_BLOCKED, googleConfigured, googleAuthUrl, finishGoogleSignIn } from "./src/gmail.js";
+import { runLive, runMock, polishEmail } from "./src/agent.js";
+import { gmailStatus, setGmailCredentials, fetchGmail, MAX_EMAILS, disconnectGmail, sendViaGmail, gmailSavedCreds, SMTP_BLOCKED, googleConfigured, googleAuthUrl, finishGoogleSignIn } from "./src/gmail.js";
 import { joinWaitlist } from "./src/waitlist.js";
 import { outlookConfigured, outlookStatus, startDeviceLogin, fetchInbox, disconnectOutlook, outlookCalendarEnabled, addToOutlook, outlookRefreshToken } from "./src/outlook.js";
 import { initStore, storeKind } from "./src/store.js";
@@ -61,7 +61,7 @@ const LOGIN_PAGE = ({ mode = "signin", error = "", email = "" } = {}) => `<!DOCT
 h1{margin:0;font-size:24px}p{margin:0;color:#64748b;font-size:15px;line-height:1.45}.tabs{display:flex;background:#eef2ff;border-radius:12px;padding:4px}.tabs a{flex:1;text-align:center;padding:10px;border-radius:9px;font-weight:700;color:#4338ca;text-decoration:none}.tabs a.on{background:#fff;box-shadow:0 1px 4px rgba(30,27,75,.12)}
 form{display:flex;flex-direction:column;gap:12px}label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}input{font:inherit;font-size:16px;padding:12px;border:1.5px solid #e2e8f0;border-radius:12px;width:100%}
 button{font:inherit;font-size:16px;font-weight:700;padding:13px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,#6366f1,#7c3aed);cursor:pointer;min-height:48px}.err{color:#e11d48;font-weight:600}.small{font-size:13px}a{color:#4f46e5}</style></head>
-<body><main class="card"><h1>Inbox Zero Agent</h1><p>Your inbox, timetable and deadlines in one to-do list. Each student has their own private account.</p>
+<body><main class="card"><h1>Inbox Zero Agent</h1><p>Your inbox, timetable and deadlines in one to-do list. Each student has their own private account. <a href="/welcome">What does it do?</a></p>
 <nav class="tabs"><a href="/login" class="${mode === "signin" ? "on" : ""}">Sign in</a><a href="/signup" class="${mode === "signup" ? "on" : ""}">Create account</a></nav>
 ${error ? `<p class="err" role="alert">${escHtml(error)}</p>` : ""}
 ${mode === "signin" ? `<form method="post" action="/auth/login">
@@ -77,7 +77,7 @@ ${APP_PASSWORD ? `<label>Class code<input name="code" required autocomplete="off
 <p class="small">By creating an account you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>`}
 <p class="small"><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a></p></main></body></html>`;
 
-const OPEN_PAGES = new Set(["/privacy.html", "/terms.html", "/legal.css", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"]);
+const OPEN_PAGES = new Set(["/welcome", "/welcome.html", "/api/waitlist", "/privacy.html", "/terms.html", "/legal.css", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"]);
 const loginAttempts = new Map(); // ip -> { n, until }
 const runningSessions = new Set(); // one agent run at a time per visitor
 
@@ -131,7 +131,7 @@ async function readBody(req) {
   let data = "";
   for await (const chunk of req) {
     data += chunk;
-    if (data.length > 2_000_000) throw new Error("Body too large");
+    if (data.length > 6_000_000) throw new Error("Body too large");
   }
   return data ? JSON.parse(data) : {};
 }
@@ -191,7 +191,14 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
+    // Welcome page for new visitors (also open to signed-in students).
+    if ((url.pathname === "/welcome" || url.pathname === "/welcome.html") && req.method === "GET") {
+      const page = await fs.readFile(path.join(PUBLIC, "welcome.html"), "utf8");
+      return html(res, 200, page);
+    }
+
     const user = await userFromSession(cookies.session);
+    if (!user && url.pathname === "/") { res.writeHead(303, { location: "/welcome" }); return res.end(); }
     if (!user && !OPEN_PAGES.has(url.pathname)) {
       if (url.pathname.startsWith("/api/")) return json(res, 401, { error: "Please sign in again (refresh the page)." });
       res.writeHead(303, { location: "/login" });
@@ -200,7 +207,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/api/config") {
       return json(res, 200, {
-        live: hasKey, defaultModel: DEFAULT_MODEL, models: MODELS, outlook: outlookConfigured(), public: Boolean(APP_PASSWORD),
+        maxEmails: MAX_EMAILS, live: hasKey, defaultModel: DEFAULT_MODEL, models: MODELS, outlook: outlookConfigured(), public: Boolean(APP_PASSWORD),
         gmailSendMode: SMTP_BLOCKED ? "drafts" : "send", googleSignIn: googleConfigured(),
         googleCalendar: googleCalendarConfigured(), outlookCalendar: outlookCalendarEnabled(),
         emailProvider: emailProvider(), storage: storeKind(), storageTemporary: storeKind() === "file" && Boolean(process.env.RENDER),
@@ -227,6 +234,14 @@ const server = http.createServer(async (req, res) => {
       }
       if (body.whatsapp) {
         s.whatsapp = { phone: String(body.whatsapp.phone || "").replace(/[^\d+ ]/g, "").slice(0, 20), key: body.whatsapp.key === undefined ? s.whatsapp?.key || "" : String(body.whatsapp.key || "").trim().slice(0, 40) };
+      }
+      if (body.exam) {
+        const until = String(body.exam.until || "");
+        s.exam = { on: Boolean(body.exam.on), until: /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : "" };
+      }
+      if (body.supportUrl !== undefined) {
+        const u = String(body.supportUrl || "").trim().slice(0, 300);
+        s.supportUrl = /^https:\/\/[^\s<>"']+$/i.test(u) ? u : "";
       }
       user.settings = s;
       await saveUser(user);
@@ -366,6 +381,14 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
+    // ---- Email writer: "Polish with Claude" (only when an API key is set)
+    if (req.method === "POST" && url.pathname === "/api/polish") {
+      if (!hasKey) return json(res, 400, { error: "Claude is off on this server, so the template is used as it is." });
+      const body = await readBody(req).catch(() => ({}));
+      try { return json(res, 200, await polishEmail({ ...body, model: DEFAULT_MODEL })); }
+      catch (err) { console.error(err); return json(res, 502, { error: "Claude couldn't polish it just now. Try again in a minute." }); }
+    }
+
     // ---- Waitlist
     if (req.method === "POST" && url.pathname === "/api/waitlist") {
       const body = await readBody(req).catch(() => ({}));
@@ -412,7 +435,7 @@ const server = http.createServer(async (req, res) => {
       const sample = buildSampleInbox();
       const byId = new Map(sample.emails.map((e) => [e.id, e]));
       // Re-attach mock scripts to sample emails the browser sent back unchanged.
-      const emails = (body.emails || []).slice(0, 50).map((e) => {
+      const emails = (body.emails || []).slice(0, MAX_EMAILS).map((e) => {
         const s = byId.get(e.id);
         return s && s.body === e.body ? s : { id: String(e.id), from: String(e.from || "Unknown"), subject: String(e.subject || "(no subject)"), date: e.date, body: String(e.body || "") };
       });

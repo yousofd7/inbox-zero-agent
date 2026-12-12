@@ -1,6 +1,6 @@
 {
   "name": "inbox-zero-agent",
-  "version": "1.4.0",
+  "version": "1.9.0",
   "description": "Turns a student inbox, timetable and uni deadlines into a to-do board and calendar, with Claude or built-in rules",
   "main": "server.js",
   "scripts": {
